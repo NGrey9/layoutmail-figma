@@ -1,0 +1,4841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LayoutMail — Native Auto-Layout to Email Compiler</title>
+  <style>:root {
+  --bg: #0f1117;
+  --surface: #161a23;
+  --surface-2: #1e2430;
+  --border: #2b3242;
+  --text: #f3f4f6;
+  --text-muted: #9ca3af;
+  --accent: #14b8a6;
+  --accent-hover: #0d9488;
+  --error: #ef4444;
+  --warning: #f59e0b;
+  --pass: #10b981;
+  --info: #3b82f6;
+  --radius: 8px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.offline-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+select, input[type="text"] {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: var(--font-sans);
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+button:hover {
+  background: #273041;
+  border-color: #3d485f;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #062825;
+}
+
+button.primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #ffffff;
+}
+
+button.active {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: var(--accent);
+  color: #5eead4;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 820px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pane-left {
+  border-right: 1px solid var(--border);
+  background: #0b0d12;
+}
+
+.pane-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.btn-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.preview-stage {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+  background: radial-gradient(circle at top, #181d29 0%, #0b0d12 75%);
+}
+
+.preview-frame-shell {
+  width: 620px;
+  max-width: 100%;
+  background: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--border);
+  transition: width 0.2s ease;
+}
+
+.preview-frame-shell.mobile {
+  width: 375px;
+}
+
+.preview-frame-shell.dark-shell {
+  background: #0f1115;
+}
+
+#preview-frame {
+  display: block;
+  width: 100%;
+  height: 540px;
+  border: 0;
+  background: transparent;
+}
+
+.pane-right {
+  background: var(--bg);
+}
+
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 7px 11px;
+}
+
+.tab-btn.active {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+  border-bottom-color: var(--accent);
+}
+
+.tab-panel {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tab-panel.active {
+  display: flex;
+}
+
+.score-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.score-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  border: 2px solid var(--pass);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.score-badge.warn {
+  border-color: var(--warning);
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.score-badge.danger {
+  border-color: var(--error);
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.score-num {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.score-grade {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.meter-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.meter-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--pass);
+  transition: width 0.2s ease;
+}
+
+.meter-fill.warn {
+  background: var(--warning);
+}
+
+.meter-fill.danger {
+  background: var(--error);
+}
+
+.stat-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.chip.error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+.chip.warning { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+.chip.pass { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+
+.lint-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lint-card {
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--info);
+}
+
+.lint-card.error { border-left-color: var(--error); }
+.lint-card.warning { border-left-color: var(--warning); }
+.lint-card.pass { border-left-color: var(--pass); }
+
+.lint-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.lint-title {
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.lint-rule {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.lint-msg {
+  color: #d1d5db;
+  font-size: 12px;
+  margin: 0 0 4px;
+}
+
+.lint-fix {
+  color: #5eead4;
+  font-size: 11.5px;
+  margin: 0;
+}
+
+.code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.code-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.code-output {
+  flex: 1;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #e5e7eb;
+  background: #0b0d12;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.settings-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: #0f766e;
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.toast.visible {
+  opacity: 1;
+}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">LM</span>
+        <span>LayoutMail</span>
+        <span class="offline-pill">100% Offline Core</span>
+      </div>
+      <div class="topbar-controls">
+        <select id="sample-select" aria-label="Select Figma Source or Demo Fixture"></select>
+        <button id="btn-refresh-figma" type="button">Sync Selection</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane pane-left" aria-label="Live Email Preview">
+        <div class="pane-toolbar">
+          <div class="btn-group" role="group" aria-label="Viewport Mode">
+            <button id="btn-desktop" class="active" type="button">Desktop 600px</button>
+            <button id="btn-mobile" type="button">Mobile 375px</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="Theme Simulation">
+            <button id="btn-dark-toggle" type="button">Simulated Dark Mode: OFF</button>
+          </div>
+        </div>
+        <div class="preview-stage">
+          <div id="preview-shell" class="preview-frame-shell">
+            <iframe id="preview-frame" sandbox="" title="LayoutMail Live Email Preview"></iframe>
+          </div>
+        </div>
+        <div class="settings-bar">
+          <label class="checkbox-label">
+            <input id="opt-dark-meta" type="checkbox" checked />
+            Dark Mode Meta
+          </label>
+          <label class="checkbox-label">
+            <input id="opt-minify" type="checkbox" />
+            Minify HTML
+          </label>
+          <input id="opt-preheader" type="text" placeholder="Preheader text (40-110 chars)..." aria-label="Preheader text" style="flex:1;min-width:160px;" />
+        </div>
+      </section>
+
+      <section class="pane pane-right" aria-label="Pre-Flight Linter and Code Export">
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="lint" role="tab" type="button">Pre-Flight Lint</button>
+          <button class="tab-btn" data-tab="html" role="tab" type="button">HTML (MSO/VML)</button>
+          <button class="tab-btn" data-tab="mjml" role="tab" type="button">MJML</button>
+          <button class="tab-btn" data-tab="tsx" role="tab" type="button">React Email</button>
+          <button class="tab-btn" data-tab="esp" role="tab" type="button">ESP Payload</button>
+        </div>
+
+        <div id="panel-lint" class="tab-panel active">
+          <div class="score-header">
+            <div id="score-badge" class="score-badge">
+              <span id="score-num" class="score-num">--</span>
+              <span id="score-grade" class="score-grade">Grade -</span>
+            </div>
+            <div>
+              <div class="meter-row">
+                <strong>Gmail 102 KB Clipping Guard</strong>
+                <span id="byte-label">0.00 KB / 100.00 KB</span>
+              </div>
+              <div class="meter-track">
+                <div id="byte-fill" class="meter-fill" style="width:0%"></div>
+              </div>
+              <div id="stat-chips" class="stat-chips"></div>
+            </div>
+          </div>
+          <div class="pane-toolbar">
+            <div class="btn-group" id="lint-filter-group">
+              <button type="button" class="active" data-filter="all">All</button>
+              <button type="button" data-filter="error">Errors</button>
+              <button type="button" data-filter="warning">Warnings</button>
+              <button type="button" data-filter="pass">Passed</button>
+            </div>
+            <span id="source-status" class="code-meta">Source: Demo Fixture</span>
+          </div>
+          <div id="lint-list" class="lint-list"></div>
+        </div>
+
+        <div id="panel-html" class="tab-panel">
+          <div class="code-toolbar">
+            <span id="html-meta" class="code-meta">Outlook MSO/VML HTML</span>
+            <div class="btn-group">
+              <button id="copy-html" class="primary" type="button">Copy HTML</button>
+              <button id="dl-html" type="button">Download .html</button>
+            </div>
+          </div>
+          <pre id="code-html" class="code-output"></pre>
+        </div>
+
+        <div id="panel-mjml" class="tab-panel">
+          <div class="code-toolbar">
+            <span id="mjml-meta" class="code-meta">MJML 4 Source</span>
+            <div class="btn-group">
+              <button id="copy-mjml" class="primary" type="button">Copy MJML</button>
+              <button id="dl-mjml" type="button">Download .mjml</button>
+            </div>
+          </div>
+          <pre id="code-mjml" class="code-output"></pre>
+        </div>
+
+        <div id="panel-tsx" class="tab-panel">
+          <div class="code-toolbar">
+            <span id="tsx-meta" class="code-meta">@react-email/components TSX</span>
+            <div class="btn-group">
+              <button id="copy-tsx" class="primary" type="button">Copy TSX</button>
+              <button id="dl-tsx" type="button">Download .tsx</button>
+            </div>
+          </div>
+          <pre id="code-tsx" class="code-output"></pre>
+        </div>
+
+        <div id="panel-esp" class="tab-panel">
+          <div class="code-toolbar">
+            <select id="esp-select" aria-label="ESP Provider">
+              <option value="klaviyo">Klaviyo Templates API JSON</option>
+              <option value="mailchimp">Mailchimp Templates API JSON</option>
+              <option value="resend">Resend React Email TSX</option>
+              <option value="brevo">Brevo SMTP Template JSON</option>
+            </select>
+            <div class="btn-group">
+              <button id="copy-esp" class="primary" type="button">Copy Payload</button>
+              <button id="dl-esp" type="button">Download</button>
+            </div>
+          </div>
+          <pre id="code-esp" class="code-output"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>"use strict";
+(() => {
+  // src/compiler/utils.ts
+  function escapeHtml(input) {
+    return String(input).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function escapeXml(input) {
+    return String(input).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+  function formatJsxText(input) {
+    const s = String(input);
+    if (/[{}<>'"\\`\r\n]/.test(s) || /^\s|\s$/.test(s)) {
+      return `{${JSON.stringify(s)}}`;
+    }
+    return s;
+  }
+  function escapeStyleAttr(input) {
+    return String(input).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function sanitizeCssValue(value) {
+    return String(value).replace(/[\r\n;{}<>'"\\]/g, "").replace(/expression\s*\(/gi, "").replace(/url\s*\(/gi, "").replace(/@import/gi, "").replace(/javascript\s*:/gi, "").replace(/vbscript\s*:/gi, "").trim();
+  }
+  var MERGE_TAG_PATTERNS = [
+    /^\{\{\s*[a-zA-Z0-9_.\-| ]+\s*\}\}$/,
+    /^\{%\s*[a-zA-Z0-9_.\-| ]+\s*%\}$/,
+    /^\*\|[A-Z0-9_:]+\|\*$/
+  ];
+  function sanitizeUrl(rawUrl, options = {}) {
+    const fallback = options.fallback ?? "#";
+    const original = (rawUrl ?? "").trim();
+    if (!original) {
+      return { safeUrl: fallback, blocked: false, original: "" };
+    }
+    const normalized = original.replace(/[\u0000-\u001F\u007F]/g, "").trim();
+    if (MERGE_TAG_PATTERNS.some((re) => re.test(normalized))) {
+      return { safeUrl: normalized, blocked: false, original };
+    }
+    if (/[<>"'`]/.test(normalized)) {
+      return {
+        safeUrl: fallback,
+        blocked: true,
+        original,
+        reason: "URL contains unsafe HTML/quote characters"
+      };
+    }
+    if (/^#[a-zA-Z0-9_\-:.]*$/.test(normalized)) {
+      return { safeUrl: normalized, blocked: false, original };
+    }
+    const lower = normalized.toLowerCase();
+    if (lower.startsWith("javascript:") || lower.startsWith("vbscript:") || lower.startsWith("file:") || lower.startsWith("blob:")) {
+      return {
+        safeUrl: fallback,
+        blocked: true,
+        original,
+        reason: `Blocked dangerous URL scheme: ${lower.split(":")[0]}:`
+      };
+    }
+    if (lower.startsWith("data:")) {
+      if (options.allowDataImage && /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-zA-Z0-9+/=]+$/i.test(normalized)) {
+        return { safeUrl: normalized, blocked: false, original };
+      }
+      return {
+        safeUrl: fallback,
+        blocked: true,
+        original,
+        reason: "Blocked unsafe or non-raster data: URL"
+      };
+    }
+    if (lower.startsWith("https://") || lower.startsWith("http://") || lower.startsWith("mailto:") || lower.startsWith("tel:")) {
+      return { safeUrl: normalized, blocked: false, original };
+    }
+    return {
+      safeUrl: fallback,
+      blocked: true,
+      original,
+      reason: "Unsupported or malformed URL scheme"
+    };
+  }
+  function utf8ByteLength(text) {
+    return new TextEncoder().encode(text).byteLength;
+  }
+  function formatKilobytes(bytes) {
+    return `${(bytes / 1024).toFixed(2)} KB`;
+  }
+  function clampByte(n) {
+    return Math.max(0, Math.min(255, Math.round(n)));
+  }
+  function rgbToHex(r, g, b) {
+    const toHex = (v) => clampByte(v).toString(16).padStart(2, "0").toUpperCase();
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+  function parseHexColor(hex) {
+    const clean = hex.trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      const r = parseInt(clean[0] + clean[0], 16);
+      const g = parseInt(clean[1] + clean[1], 16);
+      const b = parseInt(clean[2] + clean[2], 16);
+      return { r, g, b };
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return { r, g, b };
+    }
+    if (/^[0-9a-fA-F]{8}$/.test(clean)) {
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return { r, g, b };
+    }
+    return null;
+  }
+  function normalizeHexColor(input, fallback = "#000000") {
+    if (!input) return fallback;
+    if (typeof input === "string") {
+      const trimmed = input.trim();
+      const parsed = parseHexColor(trimmed);
+      if (parsed) return rgbToHex(parsed.r, parsed.g, parsed.b);
+      const rgbMatch = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(trimmed);
+      if (rgbMatch) {
+        return rgbToHex(Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3]));
+      }
+      return fallback;
+    }
+    const scale = input.r <= 1 && input.g <= 1 && input.b <= 1 ? 255 : 1;
+    return rgbToHex(input.r * scale, input.g * scale, input.b * scale);
+  }
+  function compositeHexOverBg(fgHex, alpha, bgHex) {
+    const a = Math.max(0, Math.min(1, alpha));
+    if (a >= 0.999) return normalizeHexColor(fgHex);
+    const fg = parseHexColor(fgHex) ?? { r: 0, g: 0, b: 0 };
+    const bg = parseHexColor(bgHex) ?? { r: 255, g: 255, b: 255 };
+    return rgbToHex(
+      fg.r * a + bg.r * (1 - a),
+      fg.g * a + bg.g * (1 - a),
+      fg.b * a + bg.b * (1 - a)
+    );
+  }
+  function extractSolidFillHex(fills, parentBgHex) {
+    if (!fills || fills.length === 0) return void 0;
+    for (let i = fills.length - 1; i >= 0; i--) {
+      const paint = fills[i];
+      if (!paint || paint.visible === false) continue;
+      if (paint.type === "SOLID" && paint.color) {
+        const baseHex = normalizeHexColor(paint.color);
+        const colorAlpha = typeof paint.color === "object" && paint.color.a !== void 0 ? paint.color.a : 1;
+        const paintOpacity = paint.opacity !== void 0 ? paint.opacity : 1;
+        const effectiveAlpha = colorAlpha * paintOpacity;
+        if (effectiveAlpha <= 0.01) continue;
+        return compositeHexOverBg(baseHex, effectiveAlpha, parentBgHex);
+      }
+      if (paint.type === "GRADIENT_LINEAR" && paint.gradientStops && paint.gradientStops.length > 0) {
+        const stop = paint.gradientStops[0];
+        const baseHex = normalizeHexColor(stop.color);
+        const alpha = (stop.color.a ?? 1) * (paint.opacity ?? 1);
+        return compositeHexOverBg(baseHex, alpha, parentBgHex);
+      }
+    }
+    return void 0;
+  }
+  function relativeLuminance(hex) {
+    const parsed = parseHexColor(hex);
+    if (!parsed) return 0;
+    const toLinear = (channel) => {
+      const s = channel / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    const r = toLinear(parsed.r);
+    const g = toLinear(parsed.g);
+    const b = toLinear(parsed.b);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function contrastRatio(hexA, hexB) {
+    const l1 = relativeLuminance(hexA);
+    const l2 = relativeLuminance(hexB);
+    const lighter = Math.max(l1, l2);
+    const darker = Math.min(l1, l2);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+  function simulateDarkModePair(fgHex, bgHex, hasDarkModeMeta) {
+    const bgL = relativeLuminance(bgHex);
+    const fgL = relativeLuminance(fgHex);
+    const bgRgb = parseHexColor(bgHex) ?? { r: 255, g: 255, b: 255 };
+    const fgRgb = parseHexColor(fgHex) ?? { r: 0, g: 0, b: 0 };
+    const bgSaturation = (Math.max(bgRgb.r, bgRgb.g, bgRgb.b) - Math.min(bgRgb.r, bgRgb.g, bgRgb.b)) / 255;
+    const fgSaturation = (Math.max(fgRgb.r, fgRgb.g, fgRgb.b) - Math.min(fgRgb.r, fgRgb.g, fgRgb.b)) / 255;
+    let darkBg = bgHex;
+    if (bgL > 0.72 && bgSaturation < 0.25) {
+      darkBg = bgL > 0.92 ? "#121212" : "#1E1E1E";
+    } else if (bgL > 0.45 && bgSaturation < 0.2) {
+      darkBg = "#2A2A2A";
+    }
+    let darkFg = fgHex;
+    if (darkBg !== bgHex) {
+      if (hasDarkModeMeta && fgL < 0.12 && fgSaturation < 0.2) {
+        darkFg = "#E8EAED";
+      } else if (hasDarkModeMeta && fgL < 0.25 && fgSaturation < 0.18) {
+        darkFg = "#C4C7CE";
+      } else if (!hasDarkModeMeta && fgL < 0.2) {
+        darkFg = fgSaturation >= 0.15 ? fgHex : "#6E737D";
+      } else {
+        darkFg = fgHex;
+      }
+    }
+    return { darkFg, darkBg };
+  }
+  var WEB_SAFE_FONT_NAMES = /* @__PURE__ */ new Set([
+    "arial",
+    "helvetica",
+    "helvetica neue",
+    "georgia",
+    "times new roman",
+    "times",
+    "courier new",
+    "courier",
+    "verdana",
+    "tahoma",
+    "trebuchet ms",
+    "lucida sans",
+    "lucida grande",
+    "palatino",
+    "garamond",
+    "sans-serif",
+    "serif",
+    "monospace",
+    "system-ui",
+    "-apple-system",
+    "segoe ui"
+  ]);
+  var SERIF_HINTS = ["serif", "georgia", "garamond", "playfair", "merriweather", "lora", "times", "baskerville", "palatino", "crimson", "libre"];
+  var MONO_HINTS = ["mono", "code", "courier", "consolas", "menlo", "inconsolata", "fira code", "jetbrains"];
+  function resolveFontStack(rawFamily, disableFallbacks = false) {
+    const firstSegment = String(rawFamily ?? "Arial").split(",")[0]?.trim() ?? "";
+    const unwrapped = firstSegment.replace(/^['"]+|['"]+$/g, "");
+    const beforeUnsafe = unwrapped.split(/["'\\;<>{}=()]/)[0] ?? "";
+    const cleaned = sanitizeCssValue(beforeUnsafe).replace(/[^\p{L}\p{N}\s\-_]/gu, "").replace(/\s+/g, " ").trim() || "Arial";
+    const lower = cleaned.toLowerCase();
+    const isWebfont = !WEB_SAFE_FONT_NAMES.has(lower);
+    let category = "sans-serif";
+    if (MONO_HINTS.some((h) => lower.includes(h))) {
+      category = "monospace";
+    } else if (SERIF_HINTS.some((h) => lower.includes(h)) && !lower.includes("sans")) {
+      category = "serif";
+    }
+    const outlookSafeStack = category === "serif" ? "Georgia, 'Times New Roman', Times, serif" : category === "monospace" ? "'Courier New', Courier, monospace" : "Arial, Helvetica, sans-serif";
+    const quotedPrimary = /\s/.test(cleaned) ? `'${cleaned}'` : cleaned;
+    if (disableFallbacks) {
+      return {
+        primaryFont: cleaned,
+        isWebfont,
+        cssStack: quotedPrimary,
+        outlookSafeStack,
+        category
+      };
+    }
+    if (!isWebfont) {
+      return {
+        primaryFont: cleaned,
+        isWebfont: false,
+        cssStack: category === "serif" ? `${quotedPrimary}, Georgia, 'Times New Roman', Times, serif` : category === "monospace" ? `${quotedPrimary}, 'Courier New', Courier, monospace` : `${quotedPrimary}, Helvetica, Arial, sans-serif`,
+        outlookSafeStack,
+        category
+      };
+    }
+    const fallbackTail = category === "serif" ? "Georgia, 'Times New Roman', Times, serif" : category === "monospace" ? "'Courier New', Courier, monospace" : "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+    return {
+      primaryFont: cleaned,
+      isWebfont: true,
+      cssStack: `${quotedPrimary}, ${fallbackTail}`,
+      outlookSafeStack,
+      category
+    };
+  }
+  function hasWebSafeFallback(fontFamilyCss) {
+    const parts = fontFamilyCss.split(",").map((p) => p.trim().replace(/^['"]|['"]$/g, "").toLowerCase()).filter(Boolean);
+    if (parts.length === 0) return false;
+    return parts.some((name) => WEB_SAFE_FONT_NAMES.has(name));
+  }
+  function formatPaddingCss(p) {
+    const t = Math.max(0, Math.round(p.top));
+    const r = Math.max(0, Math.round(p.right));
+    const b = Math.max(0, Math.round(p.bottom));
+    const l = Math.max(0, Math.round(p.left));
+    if (t === r && r === b && b === l) return `${t}px`;
+    if (t === b && l === r) return `${t}px ${r}px`;
+    return `${t}px ${r}px ${b}px ${l}px`;
+  }
+  function toPascalCaseIdentifier(input, fallback = "LayoutMailTemplate") {
+    const words = input.replace(/[^a-zA-Z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return fallback;
+    const joined = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join("");
+    return /^[0-9]/.test(joined) ? `Email${joined}` : joined;
+  }
+  function zeroPadding() {
+    return { top: 0, right: 0, bottom: 0, left: 0 };
+  }
+
+  // src/compiler/figma-ast.ts
+  var DEFAULT_EMAIL_WIDTH = 600;
+  var DEFAULT_OUTER_BG = "#F4F4F5";
+  var DEFAULT_CONTENT_BG = "#FFFFFF";
+  var DEFAULT_TEXT_COLOR = "#111827";
+  function isFrameLike(node) {
+    return node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE" || node.type === "GROUP" || node.type === "SECTION";
+  }
+  function getVisibleChildren(node) {
+    return (node.children ?? []).filter((c) => c && c.visible !== false && (c.opacity ?? 1) > 0.01);
+  }
+  function extractPadding(node) {
+    return {
+      top: Math.max(0, Math.round(node.paddingTop ?? 0)),
+      right: Math.max(0, Math.round(node.paddingRight ?? 0)),
+      bottom: Math.max(0, Math.round(node.paddingBottom ?? 0)),
+      left: Math.max(0, Math.round(node.paddingLeft ?? 0))
+    };
+  }
+  function extractCornerRadius(node) {
+    if (typeof node.cornerRadius === "number" && Number.isFinite(node.cornerRadius)) {
+      return Math.max(0, Math.round(node.cornerRadius));
+    }
+    const corners = [
+      node.topLeftRadius,
+      node.topRightRadius,
+      node.bottomRightRadius,
+      node.bottomLeftRadius
+    ].filter((v) => typeof v === "number" && Number.isFinite(v));
+    if (corners.length === 0) return 0;
+    return Math.max(0, Math.round(corners.reduce((a, b) => a + b, 0) / corners.length));
+  }
+  function extractBorder(node, parentBgHex) {
+    const strokeWeight = Math.max(0, Math.round(node.strokeWeight ?? 0));
+    if (strokeWeight <= 0 && (!node.strokes || node.strokes.length === 0)) return void 0;
+    const strokeColor = extractSolidFillHex(node.strokes, parentBgHex);
+    if (!strokeColor) return void 0;
+    return {
+      width: Math.max(1, strokeWeight || 1),
+      color: strokeColor,
+      style: "solid"
+    };
+  }
+  function extractImagePaint(fills) {
+    if (!fills) return void 0;
+    for (let i = fills.length - 1; i >= 0; i--) {
+      const p = fills[i];
+      if (p && p.visible !== false && p.type === "IMAGE") return p;
+    }
+    return void 0;
+  }
+  function extractRawHyperlink(link) {
+    if (!link) return void 0;
+    if (typeof link === "string") return link.trim() || void 0;
+    if (link.type === "URL" && link.value) return link.value.trim() || void 0;
+    return void 0;
+  }
+  function parseFontWeightAndStyle(fontWeight, fontStyleName) {
+    const styleLower = (fontStyleName ?? "").toLowerCase();
+    const style = styleLower.includes("italic") || styleLower.includes("oblique") ? "italic" : "normal";
+    if (typeof fontWeight === "number" && Number.isFinite(fontWeight)) {
+      return { weight: Math.max(100, Math.min(900, Math.round(fontWeight))), style };
+    }
+    if (styleLower.includes("black") || styleLower.includes("heavy")) return { weight: 900, style };
+    if (styleLower.includes("extrabold") || styleLower.includes("ultrabold")) return { weight: 800, style };
+    if (styleLower.includes("semibold") || styleLower.includes("demibold")) return { weight: 600, style };
+    if (styleLower.includes("bold")) return { weight: 700, style };
+    if (styleLower.includes("medium")) return { weight: 500, style };
+    if (styleLower.includes("light")) return { weight: 300, style };
+    if (styleLower.includes("thin")) return { weight: 200, style };
+    return { weight: 400, style };
+  }
+  function parseLineHeightPx(lineHeight, fontSize) {
+    if (typeof lineHeight === "number" && Number.isFinite(lineHeight) && lineHeight > 0) {
+      return Math.round(lineHeight);
+    }
+    if (lineHeight && typeof lineHeight === "object") {
+      if (lineHeight.unit === "PIXELS" && lineHeight.value > 0) {
+        return Math.round(lineHeight.value);
+      }
+      if (lineHeight.unit === "PERCENT" && lineHeight.value > 0) {
+        return Math.round(fontSize * lineHeight.value / 100);
+      }
+    }
+    return Math.round(fontSize * 1.45);
+  }
+  function parseLetterSpacingPx(letterSpacing, fontSize) {
+    if (typeof letterSpacing === "number" && Number.isFinite(letterSpacing)) {
+      return Number(letterSpacing.toFixed(2));
+    }
+    if (letterSpacing && typeof letterSpacing === "object") {
+      if (letterSpacing.unit === "PIXELS") {
+        return Number(letterSpacing.value.toFixed(2));
+      }
+      if (letterSpacing.unit === "PERCENT") {
+        return Number((fontSize * letterSpacing.value / 100).toFixed(2));
+      }
+    }
+    return 0;
+  }
+  function mapTextAlign(align, fallback) {
+    switch (align) {
+      case "CENTER":
+        return "center";
+      case "RIGHT":
+        return "right";
+      case "JUSTIFIED":
+        return "justify";
+      case "LEFT":
+        return "left";
+      default:
+        return fallback;
+    }
+  }
+  function mapHorizontalAlignFromAutoLayout(node, fallback = "left") {
+    const axisAlign = node.layoutMode === "HORIZONTAL" ? node.primaryAxisAlignItems : node.counterAxisAlignItems;
+    switch (axisAlign) {
+      case "CENTER":
+        return "center";
+      case "MAX":
+        return "right";
+      case "MIN":
+        return "left";
+      default:
+        return fallback;
+    }
+  }
+  function mapVerticalAlignFromAutoLayout(node) {
+    const axisAlign = node.layoutMode === "HORIZONTAL" ? node.counterAxisAlignItems : node.primaryAxisAlignItems;
+    switch (axisAlign) {
+      case "CENTER":
+        return "middle";
+      case "MAX":
+        return "bottom";
+      default:
+        return "top";
+    }
+  }
+  function mapTextTransform(textCase) {
+    switch (textCase) {
+      case "UPPER":
+        return "uppercase";
+      case "LOWER":
+        return "lowercase";
+      case "TITLE":
+        return "capitalize";
+      default:
+        return "none";
+    }
+  }
+  function mapTextDecoration(dec) {
+    switch (dec) {
+      case "UNDERLINE":
+        return "underline";
+      case "STRIKETHROUGH":
+        return "line-through";
+      default:
+        return "none";
+    }
+  }
+  function detectButtonFrame(node) {
+    const children = getVisibleChildren(node);
+    const nameLooksLikeButton = /\b(btn|button|cta)\b/i.test(node.name);
+    if (node.role === "button") {
+      const textNode = children.find((c) => c.type === "TEXT");
+      const bgRect = children.find((c) => c.type === "RECTANGLE");
+      if (textNode) return { isButton: true, textNode, bgRect };
+    }
+    if (children.length === 1 && children[0].type === "TEXT") {
+      const textNode = children[0];
+      const hasBg = Boolean(extractSolidFillHex(node.fills, "#FFFFFF"));
+      const hasStroke = Boolean(extractSolidFillHex(node.strokes, "#FFFFFF"));
+      const hasLink = Boolean(extractRawHyperlink(node.hyperlink) || extractRawHyperlink(textNode.hyperlink));
+      const hasButtonShape = (hasBg || hasStroke) && ((node.paddingLeft ?? 0) >= 8 || extractCornerRadius(node) > 0 || nameLooksLikeButton);
+      if (hasButtonShape && (hasLink || nameLooksLikeButton)) {
+        return { isButton: true, textNode };
+      }
+    }
+    if (children.length === 2) {
+      const textNode = children.find((c) => c.type === "TEXT");
+      const bgRect = children.find((c) => c.type === "RECTANGLE");
+      if (textNode && bgRect) {
+        const hasLink = Boolean(
+          extractRawHyperlink(node.hyperlink) || extractRawHyperlink(textNode.hyperlink) || extractRawHyperlink(bgRect.hyperlink)
+        );
+        if (hasLink || nameLooksLikeButton || node.role === "button") {
+          return { isButton: true, textNode, bgRect };
+        }
+      }
+    }
+    return { isButton: false };
+  }
+  function isDividerNode(node) {
+    if (node.role === "divider") return true;
+    if (node.type === "LINE") return true;
+    if (node.type === "RECTANGLE") {
+      const hasImage = Boolean(extractImagePaint(node.fills));
+      if (hasImage || node.buttonLabel) return false;
+      const h = node.height ?? 0;
+      const w = node.width ?? 0;
+      return h > 0 && h <= 4 && w >= 40;
+    }
+    return false;
+  }
+  function isSpacerNode(node) {
+    if (node.role === "spacer") return true;
+    const nameSpacer = /\b(spacer|gap|vertical-space)\b/i.test(node.name);
+    if (!nameSpacer) return false;
+    if (isFrameLike(node)) {
+      return getVisibleChildren(node).length === 0 && !extractSolidFillHex(node.fills, "#FFFFFF");
+    }
+    if (node.type === "RECTANGLE") {
+      return !extractSolidFillHex(node.fills, "#FFFFFF") && !extractImagePaint(node.fills);
+    }
+    return false;
+  }
+  function isStandaloneImageNode(node) {
+    if (node.type === "IMAGE") return true;
+    if (node.type === "RECTANGLE" || node.type === "ELLIPSE") {
+      return Boolean(extractImagePaint(node.fills) || node.imageSrc);
+    }
+    if (isFrameLike(node)) {
+      const children = getVisibleChildren(node);
+      return children.length === 0 && Boolean(extractImagePaint(node.fills) || node.imageSrc);
+    }
+    return false;
+  }
+  function isStandaloneRectButton(node) {
+    if (node.type !== "RECTANGLE") return false;
+    if (extractImagePaint(node.fills) || node.imageSrc) return false;
+    return Boolean(node.buttonLabel || node.role === "button");
+  }
+  function normalizeTextNode(node, effectiveBg, inheritedAlign, ctx) {
+    ctx.stats.totalNodes += 1;
+    ctx.stats.textNodesCount += 1;
+    const fontFamily = (node.fontName?.family ?? node.fontFamily ?? "Arial").trim() || "Arial";
+    ctx.detectedFonts.add(fontFamily);
+    const fontSize = Math.max(9, Math.round(node.fontSize ?? 16));
+    const { weight, style } = parseFontWeightAndStyle(node.fontWeight, node.fontName?.style);
+    const lineHeightPx = parseLineHeightPx(node.lineHeight, fontSize);
+    const letterSpacingPx = parseLetterSpacingPx(node.letterSpacing, fontSize);
+    const color = extractSolidFillHex(node.fills, effectiveBg) ?? DEFAULT_TEXT_COLOR;
+    const rawHref = extractRawHyperlink(node.hyperlink);
+    let href;
+    let originalHref;
+    let unsafeHrefBlocked = false;
+    if (rawHref) {
+      const sanitized = sanitizeUrl(rawHref, { fallback: "#" });
+      href = sanitized.safeUrl;
+      originalHref = sanitized.original;
+      unsafeHrefBlocked = sanitized.blocked;
+      ctx.stats.linksCount += 1;
+    }
+    let segments;
+    if (node.styledTextSegments && node.styledTextSegments.length > 0) {
+      segments = node.styledTextSegments.map((seg) => {
+        const segFont = (seg.fontName?.family ?? seg.fontFamily ?? fontFamily).trim() || fontFamily;
+        ctx.detectedFonts.add(segFont);
+        const segWS = parseFontWeightAndStyle(seg.fontWeight, seg.fontName?.style);
+        const segColor = extractSolidFillHex(seg.fills, effectiveBg);
+        const segRawLink = extractRawHyperlink(seg.hyperlink);
+        let segHref;
+        let segOriginalHref;
+        let segBlocked = false;
+        if (segRawLink) {
+          const s = sanitizeUrl(segRawLink, { fallback: "#" });
+          segHref = s.safeUrl;
+          segOriginalHref = s.original;
+          segBlocked = s.blocked;
+          ctx.stats.linksCount += 1;
+        }
+        return {
+          text: seg.characters,
+          bold: segWS.weight >= 600,
+          italic: segWS.style === "italic",
+          underline: seg.textDecoration === "UNDERLINE",
+          strikethrough: seg.textDecoration === "STRIKETHROUGH",
+          color: segColor,
+          fontFamily: segFont !== fontFamily ? segFont : void 0,
+          fontSize: seg.fontSize && Math.round(seg.fontSize) !== fontSize ? Math.round(seg.fontSize) : void 0,
+          href: segHref,
+          originalHref: segOriginalHref,
+          unsafeHrefBlocked: segBlocked || void 0
+        };
+      });
+    }
+    let semanticTag = "p";
+    if (fontSize >= 26 && weight >= 600) semanticTag = "h1";
+    else if (fontSize >= 20 && weight >= 600) semanticTag = "h2";
+    else if (fontSize >= 17 && weight >= 700) semanticTag = "h3";
+    return {
+      kind: "text",
+      id: node.id,
+      name: node.name,
+      text: node.characters ?? "",
+      segments,
+      fontFamily,
+      fontSize,
+      fontWeight: weight,
+      fontStyle: style,
+      lineHeightPx,
+      letterSpacingPx,
+      color,
+      effectiveBackgroundColor: effectiveBg,
+      textAlign: mapTextAlign(node.textAlignHorizontal, inheritedAlign),
+      textDecoration: mapTextDecoration(node.textDecoration),
+      textTransform: mapTextTransform(node.textCase),
+      href,
+      originalHref,
+      unsafeHrefBlocked: unsafeHrefBlocked || void 0,
+      padding: zeroPadding(),
+      semanticTag
+    };
+  }
+  function normalizeButtonFromFrame(frame, textNode, bgRect, effectiveBg, parentWidthPx, inheritedAlign, ctx) {
+    ctx.stats.totalNodes += 1;
+    ctx.stats.buttonsCount += 1;
+    ctx.stats.linksCount += 1;
+    const fontFamily = (textNode.fontName?.family ?? textNode.fontFamily ?? "Arial").trim() || "Arial";
+    ctx.detectedFonts.add(fontFamily);
+    const fontSize = Math.max(11, Math.round(textNode.fontSize ?? 15));
+    const { weight } = parseFontWeightAndStyle(textNode.fontWeight ?? 600, textNode.fontName?.style);
+    const lineHeightPx = parseLineHeightPx(textNode.lineHeight, fontSize);
+    const visualSource = bgRect ?? frame;
+    const backgroundColor = extractSolidFillHex(visualSource.fills, effectiveBg) ?? "#111827";
+    const border = extractBorder(visualSource, effectiveBg);
+    const borderRadius = extractCornerRadius(visualSource);
+    const textColor = extractSolidFillHex(textNode.fills, backgroundColor) ?? "#FFFFFF";
+    const pad = extractPadding(frame);
+    const padding = {
+      top: pad.top || 12,
+      right: pad.right || 24,
+      bottom: pad.bottom || 12,
+      left: pad.left || 24
+    };
+    const fullWidth = frame.layoutSizingHorizontal === "FILL" || (frame.width ?? 0) >= parentWidthPx - 4;
+    const computedHeight = Math.round(frame.height ?? bgRect?.height ?? padding.top + padding.bottom + lineHeightPx);
+    const label = textNode.characters ?? "Learn More";
+    const estimatedTextWidth = Math.round(label.length * fontSize * 0.62) + padding.left + padding.right;
+    const widthPx = fullWidth ? Math.max(120, Math.round(parentWidthPx)) : Math.max(100, Math.min(Math.round(parentWidthPx), Math.round(frame.width ?? bgRect?.width ?? estimatedTextWidth)));
+    const rawHref = extractRawHyperlink(frame.hyperlink) ?? extractRawHyperlink(textNode.hyperlink) ?? extractRawHyperlink(bgRect?.hyperlink) ?? "#";
+    const sanitized = sanitizeUrl(rawHref, { fallback: "#" });
+    return {
+      kind: "button",
+      id: frame.id,
+      name: frame.name,
+      label,
+      href: sanitized.safeUrl,
+      originalHref: sanitized.original,
+      unsafeHrefBlocked: sanitized.blocked || void 0,
+      widthPx,
+      heightPx: Math.max(28, computedHeight),
+      backgroundColor,
+      effectiveBackgroundColor: effectiveBg,
+      textColor,
+      border,
+      borderRadius,
+      fontFamily,
+      fontSize,
+      fontWeight: weight,
+      lineHeightPx,
+      padding,
+      align: inheritedAlign,
+      fullWidth
+    };
+  }
+  function normalizeRectButton(rect, effectiveBg, parentWidthPx, inheritedAlign, ctx) {
+    ctx.stats.totalNodes += 1;
+    ctx.stats.buttonsCount += 1;
+    ctx.stats.linksCount += 1;
+    const fontFamily = (rect.fontFamily ?? "Arial").trim() || "Arial";
+    ctx.detectedFonts.add(fontFamily);
+    const fontSize = Math.max(11, Math.round(rect.fontSize ?? 15));
+    const fontWeight = Math.round(rect.fontWeight ?? 600);
+    const lineHeightPx = Math.round(fontSize * 1.25);
+    const backgroundColor = extractSolidFillHex(rect.fills, effectiveBg) ?? "#111827";
+    const textColor = rect.buttonTextColor ? normalizeHexColor(rect.buttonTextColor, "#FFFFFF") : relativeLuminance(backgroundColor) > 0.5 ? "#111827" : "#FFFFFF";
+    const border = extractBorder(rect, effectiveBg);
+    const borderRadius = extractCornerRadius(rect);
+    const label = rect.buttonLabel ?? rect.name ?? "Click Here";
+    const fullWidth = rect.layoutSizingHorizontal === "FILL";
+    const widthPx = fullWidth ? Math.max(120, Math.round(parentWidthPx)) : Math.max(110, Math.min(Math.round(parentWidthPx), Math.round(rect.width ?? 200)));
+    const heightPx = Math.max(28, Math.round(rect.height ?? 44));
+    const padV = Math.max(8, Math.round((heightPx - lineHeightPx) / 2));
+    const rawHref = extractRawHyperlink(rect.hyperlink) ?? "#";
+    const sanitized = sanitizeUrl(rawHref, { fallback: "#" });
+    return {
+      kind: "button",
+      id: rect.id,
+      name: rect.name,
+      label,
+      href: sanitized.safeUrl,
+      originalHref: sanitized.original,
+      unsafeHrefBlocked: sanitized.blocked || void 0,
+      widthPx,
+      heightPx,
+      backgroundColor,
+      effectiveBackgroundColor: effectiveBg,
+      textColor,
+      border,
+      borderRadius,
+      fontFamily,
+      fontSize,
+      fontWeight,
+      lineHeightPx,
+      padding: { top: padV, right: 24, bottom: padV, left: 24 },
+      align: inheritedAlign,
+      fullWidth
+    };
+  }
+  function normalizeImageNode(node, effectiveBg, parentWidthPx, inheritedAlign, ctx) {
+    ctx.stats.totalNodes += 1;
+    ctx.stats.imagesCount += 1;
+    const imgPaint = extractImagePaint(node.fills);
+    const rawSrc = (node.type === "IMAGE" ? node.imageSrc : void 0) ?? node.imageSrc ?? imgPaint?.imageSrc ?? (imgPaint?.imageHash ? `https://assets.example/figma/${imgPaint.imageHash}.png` : "");
+    const sanitizedSrc = sanitizeUrl(rawSrc, { allowDataImage: true, fallback: "" });
+    const rawHref = extractRawHyperlink(node.hyperlink);
+    let href;
+    let originalHref;
+    let unsafeHrefBlocked = false;
+    if (rawHref) {
+      const s = sanitizeUrl(rawHref, { fallback: "#" });
+      href = s.safeUrl;
+      originalHref = s.original;
+      unsafeHrefBlocked = s.blocked;
+      ctx.stats.linksCount += 1;
+    }
+    const widthPx = Math.max(
+      16,
+      Math.min(Math.round(parentWidthPx), Math.round(node.width ?? parentWidthPx))
+    );
+    const heightPx = node.height && node.height > 0 ? Math.round(node.height) : void 0;
+    const borderRadius = node.type === "ELLIPSE" ? Math.round(widthPx / 2) : extractCornerRadius(node);
+    const srcLower = sanitizedSrc.safeUrl.toLowerCase();
+    const isTransparentPng = node.isTransparentPng === true || srcLower.endsWith(".png") || srcLower.includes(".png?") || srcLower.startsWith("data:image/png");
+    const hasDarkForeground = node.hasDarkForeground === true || isTransparentPng && /\b(dark|black|logo|wordmark|icon)\b/i.test(node.name) && relativeLuminance(effectiveBg) > 0.65;
+    return {
+      kind: "image",
+      id: node.id,
+      name: node.name,
+      src: sanitizedSrc.safeUrl,
+      originalSrc: sanitizedSrc.original,
+      unsafeSrcBlocked: sanitizedSrc.blocked || void 0,
+      alt: (node.altText ?? "").trim(),
+      widthPx,
+      heightPx,
+      borderRadius,
+      align: inheritedAlign,
+      href,
+      originalHref,
+      unsafeHrefBlocked: unsafeHrefBlocked || void 0,
+      isTransparentPng,
+      hasDarkForeground,
+      effectiveBackgroundColor: effectiveBg,
+      padding: zeroPadding()
+    };
+  }
+  function normalizeDividerNode(node, effectiveBg, ctx) {
+    ctx.stats.totalNodes += 1;
+    const color = extractSolidFillHex(node.fills, effectiveBg) ?? extractSolidFillHex(node.strokes, effectiveBg) ?? "#E5E7EB";
+    const thickness = Math.max(1, Math.min(8, Math.round(node.height ?? node.strokeWeight ?? 1)));
+    return {
+      kind: "divider",
+      id: node.id,
+      name: node.name,
+      color,
+      thickness,
+      widthPercent: 100,
+      padding: { top: 8, right: 0, bottom: 8, left: 0 }
+    };
+  }
+  function normalizeSpacerNode(node, ctx) {
+    ctx.stats.totalNodes += 1;
+    return {
+      kind: "spacer",
+      id: node.id,
+      name: node.name,
+      heightPx: Math.max(4, Math.round(node.height ?? 16))
+    };
+  }
+  function distributeColumnWidths(children, availableWidthPx, gapPx) {
+    const count = children.length;
+    if (count === 0) return [];
+    const totalGap = Math.max(0, gapPx) * Math.max(0, count - 1);
+    const usableWidth = Math.max(count * 40, Math.round(availableWidthPx - totalGap));
+    const rawWeights = children.map((child) => {
+      const isFill = child.layoutSizingHorizontal === "FILL" || (child.layoutGrow ?? 0) > 0;
+      if (!isFill && typeof child.width === "number" && child.width > 0) {
+        return { fixed: Math.round(child.width), grow: 0 };
+      }
+      return { grow: Math.max(1, child.layoutGrow ?? 1) };
+    });
+    const fixedSum = rawWeights.reduce((sum, item) => sum + (item.fixed ?? 0), 0);
+    const growSum = rawWeights.reduce((sum, item) => sum + item.grow, 0);
+    let widths;
+    if (growSum === 0) {
+      if (fixedSum <= 0) {
+        widths = children.map(() => Math.floor(usableWidth / count));
+      } else if (fixedSum > usableWidth || Math.abs(fixedSum - usableWidth) <= count * 4) {
+        widths = rawWeights.map((item) => Math.max(40, Math.floor((item.fixed ?? 0) / fixedSum * usableWidth)));
+      } else {
+        widths = rawWeights.map((item) => Math.max(40, Math.floor((item.fixed ?? 0) / fixedSum * usableWidth)));
+      }
+    } else {
+      const remaining = Math.max(growSum * 40, usableWidth - fixedSum);
+      widths = rawWeights.map(
+        (item) => item.fixed !== void 0 ? Math.min(usableWidth - 40 * (count - 1), item.fixed) : Math.max(40, Math.floor(item.grow / growSum * remaining))
+      );
+    }
+    const currentSum = widths.reduce((a, b) => a + b, 0);
+    const diff = usableWidth - currentSum;
+    if (diff !== 0 && widths.length > 0) {
+      widths[widths.length - 1] = Math.max(40, widths[widths.length - 1] + diff);
+    }
+    return widths;
+  }
+  function normalizeBlocks(nodes, effectiveBg, availableWidthPx, inheritedAlign, ctx) {
+    const blocks = [];
+    for (const child of nodes) {
+      if (!child || child.visible === false || (child.opacity ?? 1) <= 0.01) continue;
+      if (isSpacerNode(child)) {
+        blocks.push(normalizeSpacerNode(child, ctx));
+        continue;
+      }
+      if (isDividerNode(child)) {
+        blocks.push(normalizeDividerNode(child, effectiveBg, ctx));
+        continue;
+      }
+      if (isStandaloneImageNode(child)) {
+        blocks.push(normalizeImageNode(child, effectiveBg, availableWidthPx, inheritedAlign, ctx));
+        continue;
+      }
+      if (child.type === "RECTANGLE" && isStandaloneRectButton(child)) {
+        blocks.push(normalizeRectButton(child, effectiveBg, availableWidthPx, inheritedAlign, ctx));
+        continue;
+      }
+      if (child.type === "TEXT") {
+        blocks.push(normalizeTextNode(child, effectiveBg, inheritedAlign, ctx));
+        continue;
+      }
+      if (isFrameLike(child)) {
+        const btnDetect = detectButtonFrame(child);
+        if (btnDetect.isButton && btnDetect.textNode) {
+          blocks.push(
+            normalizeButtonFromFrame(
+              child,
+              btnDetect.textNode,
+              btnDetect.bgRect,
+              effectiveBg,
+              availableWidthPx,
+              inheritedAlign,
+              ctx
+            )
+          );
+          continue;
+        }
+        const visibleChildren = getVisibleChildren(child);
+        if (visibleChildren.length === 0) continue;
+        ctx.stats.totalNodes += 1;
+        const ownBg = extractSolidFillHex(child.fills, effectiveBg);
+        const nextBg = ownBg ?? effectiveBg;
+        const pad = extractPadding(child);
+        const border = extractBorder(child, effectiveBg);
+        const borderRadius = extractCornerRadius(child);
+        const childAlign = mapHorizontalAlignFromAutoLayout(child, inheritedAlign);
+        const itemSpacing = Math.max(0, Math.round(child.itemSpacing ?? 0));
+        const innerWidth = Math.max(
+          80,
+          Math.round(Math.min(availableWidthPx, child.width ?? availableWidthPx) - pad.left - pad.right)
+        );
+        if (child.layoutMode === "HORIZONTAL" && visibleChildren.length >= 2) {
+          const colWidths = distributeColumnWidths(visibleChildren, innerWidth, itemSpacing);
+          const totalColWidth = Math.max(1, colWidths.reduce((a, b) => a + b, 0));
+          const vAlign = mapVerticalAlignFromAutoLayout(child);
+          const columns = visibleChildren.map(
+            (colNode, idx) => normalizeColumnNode(
+              colNode,
+              colWidths[idx],
+              Number((colWidths[idx] / totalColWidth * 100).toFixed(2)),
+              nextBg,
+              vAlign,
+              child.primaryAxisAlignItems === "SPACE_BETWEEN" && idx === visibleChildren.length - 1 ? "right" : idx === 0 ? "left" : childAlign,
+              ctx
+            )
+          );
+          const container = {
+            kind: "container",
+            id: child.id,
+            name: child.name,
+            widthPx: Math.round(Math.min(availableWidthPx, child.width ?? availableWidthPx)),
+            backgroundColor: ownBg,
+            effectiveBackgroundColor: nextBg,
+            padding: pad,
+            border,
+            borderRadius,
+            itemSpacing,
+            align: childAlign,
+            layout: "horizontal",
+            children: [],
+            columns
+          };
+          blocks.push(container);
+        } else {
+          const childBlocks = normalizeBlocks(visibleChildren, nextBg, innerWidth, childAlign, ctx);
+          const hasVisualCard = Boolean(
+            ownBg || border || borderRadius > 0 || pad.top || pad.right || pad.bottom || pad.left
+          );
+          if (!hasVisualCard && itemSpacing === 0) {
+            blocks.push(...childBlocks);
+          } else {
+            const container = {
+              kind: "container",
+              id: child.id,
+              name: child.name,
+              widthPx: Math.round(Math.min(availableWidthPx, child.width ?? availableWidthPx)),
+              backgroundColor: ownBg,
+              effectiveBackgroundColor: nextBg,
+              padding: pad,
+              border,
+              borderRadius,
+              itemSpacing,
+              align: childAlign,
+              layout: "vertical",
+              children: childBlocks
+            };
+            blocks.push(container);
+          }
+        }
+        continue;
+      }
+      if (child.type === "RECTANGLE") {
+        blocks.push(normalizeSpacerNode(child, ctx));
+      }
+    }
+    return blocks;
+  }
+  function normalizeColumnNode(node, widthPx, widthPercent, parentEffectiveBg, inheritedVAlign, inheritedHAlign, ctx) {
+    ctx.stats.columnsCount += 1;
+    if (isFrameLike(node)) {
+      const btnDetect = detectButtonFrame(node);
+      if (!btnDetect.isButton) {
+        ctx.stats.totalNodes += 1;
+        const ownBg = extractSolidFillHex(node.fills, parentEffectiveBg);
+        const nextBg = ownBg ?? parentEffectiveBg;
+        const pad = extractPadding(node);
+        const border = extractBorder(node, parentEffectiveBg);
+        const borderRadius = extractCornerRadius(node);
+        const itemSpacing = Math.max(0, Math.round(node.itemSpacing ?? 0));
+        const hAlign = mapHorizontalAlignFromAutoLayout(node, inheritedHAlign);
+        const vAlign = node.layoutMode === "VERTICAL" ? mapVerticalAlignFromAutoLayout(node) : inheritedVAlign;
+        const innerWidth = Math.max(40, widthPx - pad.left - pad.right);
+        const children2 = normalizeBlocks(getVisibleChildren(node), nextBg, innerWidth, hAlign, ctx);
+        return {
+          kind: "column",
+          id: node.id,
+          name: node.name,
+          widthPx,
+          widthPercent,
+          verticalAlign: vAlign,
+          horizontalAlign: hAlign,
+          backgroundColor: ownBg,
+          effectiveBackgroundColor: nextBg,
+          padding: pad,
+          border,
+          borderRadius,
+          itemSpacing,
+          children: children2
+        };
+      }
+    }
+    const children = normalizeBlocks([node], parentEffectiveBg, widthPx, inheritedHAlign, ctx);
+    return {
+      kind: "column",
+      id: `${node.id}:col`,
+      name: node.name,
+      widthPx,
+      widthPercent,
+      verticalAlign: inheritedVAlign,
+      horizontalAlign: inheritedHAlign,
+      effectiveBackgroundColor: parentEffectiveBg,
+      padding: zeroPadding(),
+      borderRadius: 0,
+      itemSpacing: 0,
+      children
+    };
+  }
+  function normalizeSectionFromFrame(frame, contentWidthPx, parentEffectiveBg, inheritedAlign, ctx) {
+    ctx.stats.sectionsCount += 1;
+    ctx.stats.totalNodes += 1;
+    const ownBg = extractSolidFillHex(frame.fills, parentEffectiveBg);
+    const effectiveBg = ownBg ?? parentEffectiveBg;
+    const pad = extractPadding(frame);
+    const border = extractBorder(frame, parentEffectiveBg);
+    const borderRadius = extractCornerRadius(frame);
+    const align = mapHorizontalAlignFromAutoLayout(frame, inheritedAlign);
+    const itemSpacing = Math.max(0, Math.round(frame.itemSpacing ?? 0));
+    const sectionWidthPx = Math.round(contentWidthPx);
+    const innerWidthPx = Math.max(120, sectionWidthPx - pad.left - pad.right);
+    const btnDetect = detectButtonFrame(frame);
+    if (btnDetect.isButton && btnDetect.textNode) {
+      const btn = normalizeButtonFromFrame(
+        frame,
+        btnDetect.textNode,
+        btnDetect.bgRect,
+        parentEffectiveBg,
+        innerWidthPx,
+        align,
+        ctx
+      );
+      ctx.stats.columnsCount += 1;
+      return {
+        kind: "section",
+        id: `${frame.id}:section`,
+        name: frame.name,
+        widthPx: sectionWidthPx,
+        effectiveBackgroundColor: parentEffectiveBg,
+        padding: { top: 8, right: 24, bottom: 8, left: 24 },
+        borderRadius: 0,
+        align,
+        columnGap: 0,
+        columns: [
+          {
+            kind: "column",
+            id: `${frame.id}:col`,
+            name: frame.name,
+            widthPx: Math.max(120, sectionWidthPx - 48),
+            widthPercent: 100,
+            verticalAlign: "top",
+            horizontalAlign: align,
+            effectiveBackgroundColor: parentEffectiveBg,
+            padding: zeroPadding(),
+            borderRadius: 0,
+            itemSpacing: 0,
+            children: [btn]
+          }
+        ]
+      };
+    }
+    const visibleChildren = getVisibleChildren(frame);
+    if (frame.layoutMode === "HORIZONTAL" && visibleChildren.length >= 2) {
+      const colWidths = distributeColumnWidths(visibleChildren, innerWidthPx, itemSpacing);
+      const totalColW = Math.max(1, colWidths.reduce((a, b) => a + b, 0));
+      const vAlign = mapVerticalAlignFromAutoLayout(frame);
+      const columns = visibleChildren.map(
+        (child, idx) => normalizeColumnNode(
+          child,
+          colWidths[idx],
+          Number((colWidths[idx] / totalColW * 100).toFixed(2)),
+          effectiveBg,
+          vAlign,
+          frame.primaryAxisAlignItems === "SPACE_BETWEEN" && idx === visibleChildren.length - 1 ? "right" : align,
+          ctx
+        )
+      );
+      return {
+        kind: "section",
+        id: frame.id,
+        name: frame.name,
+        widthPx: sectionWidthPx,
+        backgroundColor: ownBg,
+        effectiveBackgroundColor: effectiveBg,
+        padding: pad,
+        border,
+        borderRadius,
+        align,
+        columnGap: itemSpacing,
+        columns
+      };
+    }
+    ctx.stats.columnsCount += 1;
+    const blocks = normalizeBlocks(visibleChildren, effectiveBg, innerWidthPx, align, ctx);
+    return {
+      kind: "section",
+      id: frame.id,
+      name: frame.name,
+      widthPx: sectionWidthPx,
+      backgroundColor: ownBg,
+      effectiveBackgroundColor: effectiveBg,
+      padding: pad,
+      border,
+      borderRadius,
+      align,
+      columnGap: 0,
+      columns: [
+        {
+          kind: "column",
+          id: `${frame.id}:col-0`,
+          name: frame.name,
+          widthPx: innerWidthPx,
+          widthPercent: 100,
+          verticalAlign: mapVerticalAlignFromAutoLayout(frame),
+          horizontalAlign: align,
+          effectiveBackgroundColor: effectiveBg,
+          padding: zeroPadding(),
+          borderRadius: 0,
+          itemSpacing,
+          children: blocks
+        }
+      ]
+    };
+  }
+  function normalizeFigmaAstToIR(input, options = {}) {
+    const ctx = {
+      detectedFonts: /* @__PURE__ */ new Set(),
+      warnings: [],
+      stats: {
+        totalNodes: 0,
+        sectionsCount: 0,
+        columnsCount: 0,
+        buttonsCount: 0,
+        imagesCount: 0,
+        textNodesCount: 0,
+        linksCount: 0
+      }
+    };
+    let root;
+    if (Array.isArray(input)) {
+      const firstWidth = input.find((n) => typeof n.width === "number" && n.width > 0)?.width ?? DEFAULT_EMAIL_WIDTH;
+      root = {
+        id: "layoutmail-root",
+        name: options.title ?? "LayoutMail Email",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: firstWidth,
+        fills: [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }],
+        children: input
+      };
+    } else if (isFrameLike(input)) {
+      root = input;
+    } else {
+      root = {
+        id: "layoutmail-root",
+        name: input.name || "LayoutMail Email",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: input.width ?? DEFAULT_EMAIL_WIDTH,
+        fills: [{ type: "SOLID", color: { r: 1, g: 1, b: 1 } }],
+        children: [input]
+      };
+    }
+    const widthPx = Math.max(
+      280,
+      Math.round(options.overrideWidthPx ?? root.width ?? DEFAULT_EMAIL_WIDTH)
+    );
+    const contentBackgroundColor = extractSolidFillHex(root.fills, DEFAULT_CONTENT_BG) ?? DEFAULT_CONTENT_BG;
+    const outerBackgroundColor = contentBackgroundColor.toUpperCase() === "#FFFFFF" ? DEFAULT_OUTER_BG : DEFAULT_OUTER_BG;
+    const rootPad = extractPadding(root);
+    const rootAlign = mapHorizontalAlignFromAutoLayout(root, "left");
+    const rootSpacing = Math.max(0, Math.round(root.itemSpacing ?? 0));
+    const visibleRootChildren = getVisibleChildren(root);
+    const sections = [];
+    if (visibleRootChildren.length === 0) {
+      ctx.warnings.push("Root Figma frame has no visible child nodes.");
+    } else if (root.layoutMode === "HORIZONTAL" && visibleRootChildren.length >= 2) {
+      sections.push(normalizeSectionFromFrame(root, widthPx, contentBackgroundColor, rootAlign, ctx));
+    } else {
+      const innerWidth = Math.max(160, widthPx - rootPad.left - rootPad.right);
+      for (let i = 0; i < visibleRootChildren.length; i++) {
+        const child = visibleRootChildren[i];
+        const isLast = i === visibleRootChildren.length - 1;
+        const topExtra = i === 0 ? rootPad.top : 0;
+        const bottomExtra = isLast ? rootPad.bottom : rootSpacing;
+        if (isFrameLike(child) && !isStandaloneImageNode(child) && !detectButtonFrame(child).isButton && !isSpacerNode(child)) {
+          const sec = normalizeSectionFromFrame(child, innerWidth, contentBackgroundColor, rootAlign, ctx);
+          if (rootPad.left > 0 || rootPad.right > 0) {
+            sec.widthPx = widthPx;
+            sec.padding = {
+              top: sec.padding.top + topExtra,
+              right: sec.padding.right + rootPad.right,
+              bottom: sec.padding.bottom + bottomExtra,
+              left: sec.padding.left + rootPad.left
+            };
+          } else if (topExtra > 0 || bottomExtra > 0) {
+            sec.padding = {
+              ...sec.padding,
+              top: sec.padding.top + topExtra,
+              bottom: sec.padding.bottom + bottomExtra
+            };
+          }
+          sections.push(sec);
+        } else {
+          ctx.stats.sectionsCount += 1;
+          ctx.stats.columnsCount += 1;
+          const blocks = normalizeBlocks([child], contentBackgroundColor, innerWidth, rootAlign, ctx);
+          sections.push({
+            kind: "section",
+            id: `${child.id}:section`,
+            name: child.name,
+            widthPx,
+            effectiveBackgroundColor: contentBackgroundColor,
+            padding: {
+              top: topExtra,
+              right: rootPad.right,
+              bottom: bottomExtra,
+              left: rootPad.left
+            },
+            borderRadius: 0,
+            align: rootAlign,
+            columnGap: 0,
+            columns: [
+              {
+                kind: "column",
+                id: `${child.id}:col`,
+                name: child.name,
+                widthPx: innerWidth,
+                widthPercent: 100,
+                verticalAlign: "top",
+                horizontalAlign: rootAlign,
+                effectiveBackgroundColor: contentBackgroundColor,
+                padding: zeroPadding(),
+                borderRadius: 0,
+                itemSpacing: 0,
+                children: blocks
+              }
+            ]
+          });
+        }
+      }
+    }
+    const title = (options.title ?? root.name ?? "LayoutMail Email").trim() || "LayoutMail Email";
+    const preheader = (options.preheader ?? root.preheader ?? "").trim();
+    const darkModeSupport = options.darkModeSupport ?? root.darkModeSupport ?? true;
+    const emailCategory = options.emailCategory ?? root.emailCategory ?? "marketing";
+    const lang = options.lang ?? root.lang ?? "en";
+    const dir = options.dir ?? root.dir ?? "ltr";
+    return {
+      id: root.id,
+      name: root.name,
+      title,
+      preheader,
+      lang,
+      dir,
+      widthPx,
+      outerBackgroundColor,
+      contentBackgroundColor,
+      darkModeSupport,
+      emailCategory,
+      detectedFonts: Array.from(ctx.detectedFonts),
+      sections,
+      stats: ctx.stats,
+      normalizationWarnings: ctx.warnings
+    };
+  }
+
+  // src/compiler/html-compiler.ts
+  function borderToCss(border) {
+    if (!border) return "";
+    return `${border.width}px ${border.style} ${sanitizeCssValue(border.color)}`;
+  }
+  function renderTextContent(node, disableWebfontFallbacks) {
+    if (node.segments && node.segments.length > 0) {
+      return node.segments.map((seg) => {
+        const escapedText = escapeHtml(seg.text).replace(/\r?\n/g, "<br />");
+        const styles = [];
+        if (seg.color) styles.push(`color:${sanitizeCssValue(seg.color)}`);
+        if (seg.bold) styles.push("font-weight:700");
+        if (seg.italic) styles.push("font-style:italic");
+        if (seg.underline && seg.strikethrough) styles.push("text-decoration:underline line-through");
+        else if (seg.underline) styles.push("text-decoration:underline");
+        else if (seg.strikethrough) styles.push("text-decoration:line-through");
+        if (seg.fontSize) styles.push(`font-size:${seg.fontSize}px`);
+        if (seg.fontFamily) {
+          const stack = resolveFontStack(seg.fontFamily, disableWebfontFallbacks);
+          styles.push(`font-family:${stack.cssStack}`);
+        }
+        if (seg.href) {
+          const linkStyle = styles.length > 0 ? styles.join(";") : `color:${sanitizeCssValue(node.color)};text-decoration:underline`;
+          return `<a href="${escapeHtml(seg.href)}" target="_blank" rel="noopener noreferrer" style="${escapeStyleAttr(linkStyle)}">${escapedText}</a>`;
+        }
+        if (styles.length > 0) {
+          return `<span style="${escapeStyleAttr(styles.join(";"))}">${escapedText}</span>`;
+        }
+        return escapedText;
+      }).join("");
+    }
+    const escaped = escapeHtml(node.text).replace(/\r?\n/g, "<br />");
+    if (node.href) {
+      const linkStyle = `color:${sanitizeCssValue(node.color)};text-decoration:${node.textDecoration === "none" ? "underline" : node.textDecoration};`;
+      return `<a href="${escapeHtml(node.href)}" target="_blank" rel="noopener noreferrer" style="${escapeStyleAttr(linkStyle)}">${escaped}</a>`;
+    }
+    return escaped;
+  }
+  function renderTextBlock(node, disableWebfontFallbacks) {
+    const font = resolveFontStack(node.fontFamily, disableWebfontFallbacks);
+    const styles = [
+      "margin:0",
+      `font-family:${font.cssStack}`,
+      `font-size:${node.fontSize}px`,
+      `font-weight:${node.fontWeight}`,
+      `font-style:${node.fontStyle}`,
+      `line-height:${node.lineHeightPx}px`,
+      "mso-line-height-rule:exactly",
+      `color:${sanitizeCssValue(node.color)}`,
+      `text-align:${node.textAlign}`
+    ];
+    if (node.letterSpacingPx !== 0) {
+      styles.push(`letter-spacing:${node.letterSpacingPx}px`);
+    }
+    if (node.textDecoration !== "none") {
+      styles.push(`text-decoration:${node.textDecoration}`);
+    }
+    if (node.textTransform !== "none") {
+      styles.push(`text-transform:${node.textTransform}`);
+    }
+    const padCss = formatPaddingCss(node.padding);
+    const tdStyle = padCss !== "0px" ? `padding:${padCss};mso-line-height-rule:exactly;` : "mso-line-height-rule:exactly;";
+    const tag = node.semanticTag;
+    const inner = renderTextContent(node, disableWebfontFallbacks);
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">`,
+      `  <tr>`,
+      `    <td align="${node.textAlign === "justify" ? "left" : node.textAlign}" style="${escapeStyleAttr(tdStyle)}">`,
+      `      <${tag} style="${escapeStyleAttr(styles.join(";") + ";")}">${inner}</${tag}>`,
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderButtonBlock(node, disableWebfontFallbacks) {
+    const font = resolveFontStack(node.fontFamily, disableWebfontFallbacks);
+    const safeHref = escapeHtml(node.href);
+    const safeLabel = escapeHtml(node.label);
+    const bgColor = sanitizeCssValue(node.backgroundColor);
+    const textColor = sanitizeCssValue(node.textColor);
+    const strokeColor = node.border ? sanitizeCssValue(node.border.color) : bgColor;
+    const strokeWeight = node.border ? `${node.border.width}px` : "1px";
+    const strokeAttr = node.border ? `stroke="t" strokecolor="${escapeHtml(strokeColor)}" strokeweight="${escapeHtml(strokeWeight)}"` : `stroke="f"`;
+    const arcsize = node.heightPx > 0 ? Math.min(50, Math.max(0, Math.round(node.borderRadius / node.heightPx * 100))) : 0;
+    const anchorStyles = [
+      `background-color:${bgColor}`,
+      `border-radius:${node.borderRadius}px`,
+      `color:${textColor}`,
+      "display:inline-block",
+      `font-family:${font.cssStack}`,
+      `font-size:${node.fontSize}px`,
+      `font-weight:${node.fontWeight}`,
+      `line-height:${node.lineHeightPx}px`,
+      "mso-line-height-rule:exactly",
+      "text-align:center",
+      "text-decoration:none",
+      `padding:${formatPaddingCss(node.padding)}`,
+      "-webkit-text-size-adjust:none",
+      "mso-hide:all"
+    ];
+    if (node.border) {
+      anchorStyles.push(`border:${borderToCss(node.border)}`);
+    }
+    if (node.fullWidth) {
+      anchorStyles.push("width:100%", "box-sizing:border-box");
+    }
+    const vmlRectStyle = `height:${node.heightPx}px;v-text-anchor:middle;width:${node.widthPx}px;`;
+    const vmlCenterStyle = `color:${textColor};font-family:${font.outlookSafeStack};font-size:${node.fontSize}px;font-weight:${node.fontWeight >= 600 ? "bold" : "normal"};`;
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="${node.fullWidth ? "100%" : "auto"}" align="${node.align}" style="${escapeStyleAttr(`border-collapse:separate;margin:${node.align === "center" ? "0 auto" : node.align === "right" ? "0 0 0 auto" : "0"};`)}">`,
+      `  <tr>`,
+      `    <td align="${node.align}" style="border-radius:${node.borderRadius}px;">`,
+      `      <!--[if mso]>`,
+      `      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${safeHref}" style="${escapeStyleAttr(vmlRectStyle)}" arcsize="${arcsize}%" ${strokeAttr} fillcolor="${escapeHtml(bgColor)}">`,
+      `        <w:anchorlock/>`,
+      `        <center style="${escapeStyleAttr(vmlCenterStyle)}">${safeLabel}</center>`,
+      `      </v:roundrect>`,
+      `      <![endif]-->`,
+      `      <!--[if !mso]><!-->`,
+      `      <a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="${escapeStyleAttr(anchorStyles.join(";") + ";")}">${safeLabel}</a>`,
+      `      <!--<![endif]-->`,
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderImageBlock(node) {
+    const safeSrc = escapeHtml(node.src);
+    const safeAlt = escapeHtml(node.alt);
+    const imgStyles = [
+      "display:block",
+      "border:0",
+      "outline:none",
+      "text-decoration:none",
+      `width:${node.widthPx}px`,
+      "max-width:100%",
+      "height:auto"
+    ];
+    if (node.borderRadius > 0) {
+      imgStyles.push(`border-radius:${node.borderRadius}px`);
+    }
+    const heightAttr = node.heightPx ? ` height="${node.heightPx}"` : "";
+    const imgTag = `<img src="${safeSrc}" alt="${safeAlt}" width="${node.widthPx}"${heightAttr} class="lm-img-fluid" style="${imgStyles.join(";")};" />`;
+    const content = node.href ? `<a href="${escapeHtml(node.href)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border:0;">${imgTag}</a>` : imgTag;
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">`,
+      `  <tr>`,
+      `    <td align="${node.align}" style="padding:${formatPaddingCss(node.padding)};">`,
+      `      ${content}`,
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderDividerBlock(node) {
+    const color = sanitizeCssValue(node.color);
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">`,
+      `  <tr>`,
+      `    <td style="padding:${formatPaddingCss(node.padding)};">`,
+      `      <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="${node.widthPercent}%">`,
+      `        <tr>`,
+      `          <td style="border-top:${node.thickness}px solid ${color};font-size:1px;line-height:1px;mso-line-height-rule:exactly;">&nbsp;</td>`,
+      `        </tr>`,
+      `      </table>`,
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderSpacerBlock(node) {
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">`,
+      `  <tr>`,
+      `    <td height="${node.heightPx}" style="height:${node.heightPx}px;font-size:1px;line-height:${node.heightPx}px;mso-line-height-rule:exactly;">&nbsp;</td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderBlockList(blocks, itemSpacing, disableWebfontFallbacks) {
+    if (blocks.length === 0) return "";
+    const rows = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      const isLast = i === blocks.length - 1;
+      const spacingBottom = !isLast && itemSpacing > 0 && block.kind !== "spacer" ? itemSpacing : 0;
+      const rendered = renderBlock(block, disableWebfontFallbacks);
+      if (spacingBottom > 0) {
+        rows.push(
+          `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tr><td style="padding-bottom:${spacingBottom}px;">${rendered}</td></tr></table>`
+        );
+      } else {
+        rows.push(rendered);
+      }
+    }
+    return rows.join("\n");
+  }
+  function renderContainerBlock(node, disableWebfontFallbacks) {
+    const styles = ["width:100%", "border-collapse:separate"];
+    if (node.backgroundColor) styles.push(`background-color:${sanitizeCssValue(node.backgroundColor)}`);
+    if (node.border) styles.push(`border:${borderToCss(node.border)}`);
+    if (node.borderRadius > 0) styles.push(`border-radius:${node.borderRadius}px`);
+    const tdStyles = [`padding:${formatPaddingCss(node.padding)}`];
+    if (node.borderRadius > 0) tdStyles.push(`border-radius:${node.borderRadius}px`);
+    let innerHtml;
+    if (node.layout === "horizontal" && node.columns && node.columns.length >= 2) {
+      const cells = node.columns.map((col, idx) => {
+        const gapLeft = idx > 0 && node.itemSpacing > 0 ? node.itemSpacing : 0;
+        const cellStyles = [
+          `vertical-align:${col.verticalAlign}`,
+          `text-align:${col.horizontalAlign}`
+        ];
+        if (gapLeft > 0) cellStyles.push(`padding-left:${gapLeft}px`);
+        if (col.backgroundColor) cellStyles.push(`background-color:${sanitizeCssValue(col.backgroundColor)}`);
+        const colInner = renderBlockList(col.children, col.itemSpacing, disableWebfontFallbacks);
+        return `<td width="${col.widthPx}" valign="${col.verticalAlign}" align="${col.horizontalAlign}" style="${escapeStyleAttr(cellStyles.join(";") + ";")}">${colInner}</td>`;
+      });
+      innerHtml = `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tr>${cells.join("")}</tr></table>`;
+    } else {
+      innerHtml = renderBlockList(node.children, node.itemSpacing, disableWebfontFallbacks);
+    }
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="${escapeStyleAttr(styles.join(";") + ";")}">`,
+      `  <tr>`,
+      `    <td style="${escapeStyleAttr(tdStyles.join(";") + ";")}">`,
+      innerHtml,
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderBlock(block, disableWebfontFallbacks) {
+    switch (block.kind) {
+      case "text":
+        return renderTextBlock(block, disableWebfontFallbacks);
+      case "button":
+        return renderButtonBlock(block, disableWebfontFallbacks);
+      case "image":
+        return renderImageBlock(block);
+      case "divider":
+        return renderDividerBlock(block);
+      case "spacer":
+        return renderSpacerBlock(block);
+      case "container":
+        return renderContainerBlock(block, disableWebfontFallbacks);
+    }
+  }
+  function renderColumnInnerTable(col, disableWebfontFallbacks) {
+    const tableStyles = ["width:100%"];
+    if (col.backgroundColor) tableStyles.push(`background-color:${sanitizeCssValue(col.backgroundColor)}`);
+    if (col.border) tableStyles.push(`border:${borderToCss(col.border)}`);
+    if (col.borderRadius > 0) {
+      tableStyles.push(`border-radius:${col.borderRadius}px`, "border-collapse:separate");
+    }
+    const tdStyles = [`padding:${formatPaddingCss(col.padding)}`, `vertical-align:${col.verticalAlign}`];
+    const inner = renderBlockList(col.children, col.itemSpacing, disableWebfontFallbacks);
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="${escapeStyleAttr(tableStyles.join(";") + ";")}">`,
+      `  <tr>`,
+      `    <td valign="${col.verticalAlign}" align="${col.horizontalAlign}" style="${escapeStyleAttr(tdStyles.join(";") + ";")}">`,
+      inner,
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function renderSection(section, disableWebfontFallbacks) {
+    const tableStyles = ["width:100%"];
+    if (section.backgroundColor) {
+      tableStyles.push(`background-color:${sanitizeCssValue(section.backgroundColor)}`);
+    }
+    if (section.border) tableStyles.push(`border:${borderToCss(section.border)}`);
+    if (section.borderRadius > 0) {
+      tableStyles.push(`border-radius:${section.borderRadius}px`, "border-collapse:separate");
+    }
+    const padCss = formatPaddingCss(section.padding);
+    const bgAttr = section.backgroundColor ? ` bgcolor="${escapeHtml(sanitizeCssValue(section.backgroundColor))}"` : "";
+    if (section.columns.length <= 1) {
+      const col = section.columns[0];
+      const inner = col ? renderColumnInnerTable(col, disableWebfontFallbacks) : "";
+      return [
+        `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"${bgAttr} style="${escapeStyleAttr(tableStyles.join(";") + ";")}">`,
+        `  <tr>`,
+        `    <td class="lm-mobile-pad" align="${section.align}" style="padding:${padCss};">`,
+        inner,
+        `    </td>`,
+        `  </tr>`,
+        `</table>`
+      ].join("\n");
+    }
+    const innerWidth = Math.max(120, section.widthPx - section.padding.left - section.padding.right);
+    const gap = Math.max(0, section.columnGap);
+    const halfGap = Math.floor(gap / 2);
+    const colFragments = [];
+    colFragments.push(
+      `<!--[if mso]><table role="presentation" border="0" cellpadding="0" cellspacing="0" width="${innerWidth}"><tr><![endif]-->`
+    );
+    for (let i = 0; i < section.columns.length; i++) {
+      const col = section.columns[i];
+      const padLeft = i > 0 ? halfGap : 0;
+      const padRight = i < section.columns.length - 1 ? gap - halfGap : 0;
+      const outerColWidth = col.widthPx + padLeft + padRight;
+      colFragments.push(
+        `<!--[if mso]><td valign="${col.verticalAlign}" width="${outerColWidth}" style="width:${outerColWidth}px;"><![endif]-->`
+      );
+      colFragments.push(
+        `<div class="lm-col" style="display:inline-block;vertical-align:${col.verticalAlign};width:100%;max-width:${outerColWidth}px;box-sizing:border-box;">`
+      );
+      colFragments.push(
+        `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"><tr><td class="lm-col-pad" style="padding:0 ${padRight}px 0 ${padLeft}px;">`
+      );
+      colFragments.push(renderColumnInnerTable(col, disableWebfontFallbacks));
+      colFragments.push(`</td></tr></table>`);
+      colFragments.push(`</div>`);
+      colFragments.push(`<!--[if mso]></td><![endif]-->`);
+    }
+    colFragments.push(`<!--[if mso]></tr></table><![endif]-->`);
+    return [
+      `<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%"${bgAttr} style="${escapeStyleAttr(tableStyles.join(";") + ";")}">`,
+      `  <tr>`,
+      `    <td class="lm-mobile-pad" align="${section.align}" style="padding:${padCss};font-size:0;text-align:${section.align};">`,
+      colFragments.join("\n"),
+      `    </td>`,
+      `  </tr>`,
+      `</table>`
+    ].join("\n");
+  }
+  function minifyEmailHtml(html) {
+    return html.replace(/\r\n/g, "\n").replace(/^\s+/gm, "").replace(/\n{2,}/g, "\n").trim();
+  }
+  function compileIrToHtml(ir, options = {}) {
+    const disableWebfontFallbacks = options.disableWebfontFallbacks === true;
+    const safeTitle = escapeHtml(ir.title);
+    const safeLang = escapeHtml(ir.lang || "en");
+    const safeDir = ir.dir === "rtl" ? "rtl" : "ltr";
+    const outerBg = sanitizeCssValue(ir.outerBackgroundColor);
+    const contentBg = sanitizeCssValue(ir.contentBackgroundColor);
+    const darkModeMeta = ir.darkModeSupport ? [
+      `  <meta name="color-scheme" content="light dark" />`,
+      `  <meta name="supported-color-schemes" content="light dark" />`
+    ].join("\n") : "";
+    const darkModeCss = ir.darkModeSupport ? `
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    @media (prefers-color-scheme: dark) {
+      .lm-body-bg { background-color: #0F1115 !important; }
+      .lm-surface { background-color: #1A1D24 !important; }
+      .lm-dark-text { color: #E8EAED !important; }
+    }
+    [data-ogsc] .lm-body-bg, [data-ogsb] .lm-body-bg { background-color: #0F1115 !important; }
+    [data-ogsc] .lm-surface, [data-ogsb] .lm-surface { background-color: #1A1D24 !important; }` : "";
+    const preheaderBlock = ir.preheader ? [
+      `  <div style="display:none;font-size:1px;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">`,
+      `    ${escapeHtml(ir.preheader)}&#847; &zwnj; &nbsp; &#8199; &shy; &#847; &zwnj; &nbsp;`,
+      `  </div>`
+    ].join("\n") : "";
+    const sectionsHtml = ir.sections.map((sec) => renderSection(sec, disableWebfontFallbacks)).join("\n");
+    const html = [
+      `<!DOCTYPE html>`,
+      `<html lang="${safeLang}" dir="${safeDir}" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">`,
+      `<head>`,
+      `  <meta charset="utf-8" />`,
+      `  <meta name="viewport" content="width=device-width, initial-scale=1.0" />`,
+      `  <meta http-equiv="X-UA-Compatible" content="IE=edge" />`,
+      `  <meta name="x-apple-disable-message-reformatting" />`,
+      `  <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no" />`,
+      ...darkModeMeta ? [darkModeMeta] : [],
+      `  <title>${safeTitle}</title>`,
+      `  <!--[if mso]>`,
+      `  <noscript>`,
+      `    <xml>`,
+      `      <o:OfficeDocumentSettings>`,
+      `        <o:AllowPNG/>`,
+      `        <o:PixelsPerInch>96</o:PixelsPerInch>`,
+      `      </o:OfficeDocumentSettings>`,
+      `    </xml>`,
+      `  </noscript>`,
+      `  <![endif]-->`,
+      `  <style type="text/css">`,
+      `    html, body { margin: 0 auto !important; padding: 0 !important; height: 100% !important; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }`,
+      `    table, td { border-collapse: collapse; mso-table-lspace: 0pt !important; mso-table-rspace: 0pt !important; }`,
+      `    img { border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }`,
+      `    a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }`,
+      `    @media only screen and (max-width: 620px) {`,
+      `      .lm-container { width: 100% !important; max-width: 100% !important; }`,
+      `      .lm-col { display: block !important; width: 100% !important; max-width: 100% !important; }`,
+      `      .lm-col-pad { padding: 0 0 16px 0 !important; }`,
+      `      .lm-mobile-pad { padding-left: 16px !important; padding-right: 16px !important; }`,
+      `      .lm-img-fluid { width: 100% !important; max-width: 100% !important; height: auto !important; }`,
+      `    }${darkModeCss}`,
+      `  </style>`,
+      `</head>`,
+      `<body class="lm-body-bg" style="margin:0;padding:0;word-spacing:normal;background-color:${outerBg};">`,
+      ...preheaderBlock ? [preheaderBlock] : [],
+      `  <div role="article" aria-roledescription="email" lang="${safeLang}" dir="${safeDir}" class="lm-body-bg" style="background-color:${outerBg};">`,
+      `    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="${outerBg}" style="background-color:${outerBg};">`,
+      `      <tr>`,
+      `        <td align="center" style="padding:16px 8px;">`,
+      `          <!--[if mso]>`,
+      `          <table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="${ir.widthPx}" style="width:${ir.widthPx}px;">`,
+      `            <tr>`,
+      `              <td valign="top" style="background-color:${contentBg};">`,
+      `          <![endif]-->`,
+      `          <table role="presentation" align="center" border="0" cellpadding="0" cellspacing="0" width="${ir.widthPx}" bgcolor="${contentBg}" class="lm-container lm-surface" style="width:100%;max-width:${ir.widthPx}px;margin:0 auto;background-color:${contentBg};">`,
+      `            <tr>`,
+      `              <td align="left" style="padding:0;">`,
+      sectionsHtml,
+      `              </td>`,
+      `            </tr>`,
+      `          </table>`,
+      `          <!--[if mso]>`,
+      `              </td>`,
+      `            </tr>`,
+      `          </table>`,
+      `          <![endif]-->`,
+      `        </td>`,
+      `      </tr>`,
+      `    </table>`,
+      `  </div>`,
+      `</body>`,
+      `</html>`
+    ].join("\n");
+    return options.minifyHtml ? minifyEmailHtml(html) : html;
+  }
+
+  // src/compiler/mjml-compiler.ts
+  function attrs(map) {
+    const parts = [];
+    for (const [k, v] of Object.entries(map)) {
+      if (v === void 0 || v === "") continue;
+      parts.push(`${k}="${escapeXml(String(v))}"`);
+    }
+    return parts.length > 0 ? " " + parts.join(" ") : "";
+  }
+  function renderMjmlTextInner(node, disableWebfontFallbacks) {
+    if (node.segments && node.segments.length > 0) {
+      return node.segments.map((seg) => {
+        const txt2 = escapeHtml(seg.text).replace(/\r?\n/g, "<br />");
+        const styles = [];
+        if (seg.color) styles.push(`color:${sanitizeCssValue(seg.color)}`);
+        if (seg.bold) styles.push("font-weight:700");
+        if (seg.italic) styles.push("font-style:italic");
+        if (seg.underline) styles.push("text-decoration:underline");
+        if (seg.strikethrough) styles.push("text-decoration:line-through");
+        if (seg.fontSize) styles.push(`font-size:${seg.fontSize}px`);
+        if (seg.fontFamily) {
+          styles.push(`font-family:${resolveFontStack(seg.fontFamily, disableWebfontFallbacks).cssStack}`);
+        }
+        if (seg.href) {
+          const linkStyle = styles.join(";") || `color:${sanitizeCssValue(node.color)}`;
+          return `<a href="${escapeXml(seg.href)}" style="${escapeStyleAttr(linkStyle)}">${txt2}</a>`;
+        }
+        return styles.length > 0 ? `<span style="${escapeStyleAttr(styles.join(";"))}">${txt2}</span>` : txt2;
+      }).join("");
+    }
+    const txt = escapeHtml(node.text).replace(/\r?\n/g, "<br />");
+    if (node.href) {
+      const linkStyle = `color:${sanitizeCssValue(node.color)};text-decoration:underline;`;
+      return `<a href="${escapeXml(node.href)}" style="${escapeStyleAttr(linkStyle)}">${txt}</a>`;
+    }
+    return txt;
+  }
+  function renderMjmlText(node, indent, paddingBottom, disableWebfontFallbacks) {
+    const font = resolveFontStack(node.fontFamily, disableWebfontFallbacks);
+    const pad = formatPaddingCss({
+      top: node.padding.top,
+      right: node.padding.right,
+      bottom: node.padding.bottom + paddingBottom,
+      left: node.padding.left
+    });
+    const a = attrs({
+      align: node.textAlign,
+      color: sanitizeCssValue(node.color),
+      "font-family": font.cssStack,
+      "font-size": `${node.fontSize}px`,
+      "font-weight": String(node.fontWeight),
+      "font-style": node.fontStyle !== "normal" ? node.fontStyle : void 0,
+      "line-height": `${node.lineHeightPx}px`,
+      "letter-spacing": node.letterSpacingPx !== 0 ? `${node.letterSpacingPx}px` : void 0,
+      "text-decoration": node.textDecoration !== "none" ? node.textDecoration : void 0,
+      "text-transform": node.textTransform !== "none" ? node.textTransform : void 0,
+      padding: pad
+    });
+    return `${indent}<mj-text${a}>${renderMjmlTextInner(node, disableWebfontFallbacks)}</mj-text>`;
+  }
+  function renderMjmlButton(node, indent, paddingBottom, disableWebfontFallbacks) {
+    const font = resolveFontStack(node.fontFamily, disableWebfontFallbacks);
+    const a = attrs({
+      href: node.href,
+      align: node.align,
+      "background-color": sanitizeCssValue(node.backgroundColor),
+      color: sanitizeCssValue(node.textColor),
+      "border-radius": `${node.borderRadius}px`,
+      border: node.border ? `${node.border.width}px ${node.border.style} ${sanitizeCssValue(node.border.color)}` : void 0,
+      "font-family": font.cssStack,
+      "font-size": `${node.fontSize}px`,
+      "font-weight": String(node.fontWeight),
+      "line-height": `${node.lineHeightPx}px`,
+      "inner-padding": formatPaddingCss(node.padding),
+      padding: paddingBottom > 0 ? `0px 0px ${paddingBottom}px 0px` : "0px",
+      width: node.fullWidth ? "100%" : `${node.widthPx}px`
+    });
+    return `${indent}<mj-button${a}>${escapeXml(node.label)}</mj-button>`;
+  }
+  function renderMjmlImage(node, indent, paddingBottom) {
+    const a = attrs({
+      src: node.src,
+      alt: node.alt,
+      href: node.href,
+      align: node.align,
+      width: `${node.widthPx}px`,
+      "border-radius": node.borderRadius > 0 ? `${node.borderRadius}px` : void 0,
+      padding: formatPaddingCss({
+        top: node.padding.top,
+        right: node.padding.right,
+        bottom: node.padding.bottom + paddingBottom,
+        left: node.padding.left
+      })
+    });
+    return `${indent}<mj-image${a} />`;
+  }
+  function renderMjmlDivider(node, indent, paddingBottom) {
+    const a = attrs({
+      "border-color": sanitizeCssValue(node.color),
+      "border-width": `${node.thickness}px`,
+      width: `${node.widthPercent}%`,
+      padding: formatPaddingCss({
+        top: node.padding.top,
+        right: node.padding.right,
+        bottom: node.padding.bottom + paddingBottom,
+        left: node.padding.left
+      })
+    });
+    return `${indent}<mj-divider${a} />`;
+  }
+  function renderMjmlSpacer(node, indent) {
+    return `${indent}<mj-spacer height="${node.heightPx}px" />`;
+  }
+  function renderInlineHtmlForMjTable(blocks, disableWebfontFallbacks) {
+    return blocks.map((b) => {
+      if (b.kind === "text") {
+        const font = resolveFontStack(b.fontFamily, disableWebfontFallbacks);
+        const divStyle = `font-family:${font.cssStack};font-size:${b.fontSize}px;font-weight:${b.fontWeight};line-height:${b.lineHeightPx}px;color:${sanitizeCssValue(b.color)};text-align:${b.textAlign};`;
+        return `<div style="${escapeStyleAttr(divStyle)}">${renderMjmlTextInner(b, disableWebfontFallbacks)}</div>`;
+      }
+      if (b.kind === "button") {
+        const font = resolveFontStack(b.fontFamily, disableWebfontFallbacks);
+        const btnStyle = `display:inline-block;background-color:${sanitizeCssValue(b.backgroundColor)};color:${sanitizeCssValue(b.textColor)};border-radius:${b.borderRadius}px;padding:${formatPaddingCss(b.padding)};font-family:${font.cssStack};font-size:${b.fontSize}px;font-weight:${b.fontWeight};text-decoration:none;`;
+        return `<a href="${escapeXml(b.href)}" style="${escapeStyleAttr(btnStyle)}">${escapeXml(b.label)}</a>`;
+      }
+      if (b.kind === "image") {
+        return `<img src="${escapeXml(b.src)}" alt="${escapeXml(b.alt)}" width="${b.widthPx}" style="display:block;max-width:100%;height:auto;border:0;" />`;
+      }
+      if (b.kind === "divider") {
+        return `<div style="${escapeStyleAttr(`border-top:${b.thickness}px solid ${sanitizeCssValue(b.color)};margin:8px 0;`)}"></div>`;
+      }
+      if (b.kind === "spacer") {
+        return `<div style="height:${b.heightPx}px;line-height:${b.heightPx}px;">&nbsp;</div>`;
+      }
+      if (b.kind === "container") {
+        const styleParts = [`padding:${formatPaddingCss(b.padding)}`];
+        if (b.backgroundColor) styleParts.push(`background-color:${sanitizeCssValue(b.backgroundColor)}`);
+        if (b.border) styleParts.push(`border:${b.border.width}px ${b.border.style} ${sanitizeCssValue(b.border.color)}`);
+        if (b.borderRadius > 0) styleParts.push(`border-radius:${b.borderRadius}px`);
+        const safeBoxStyle = escapeStyleAttr(styleParts.join(";"));
+        if (b.layout === "horizontal" && b.columns) {
+          const tds = b.columns.map((c) => `<td align="${c.horizontalAlign}" valign="${c.verticalAlign}" style="padding:2px 0;">${renderInlineHtmlForMjTable(c.children, disableWebfontFallbacks)}</td>`).join("");
+          return `<div style="${safeBoxStyle}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${tds}</tr></table></div>`;
+        }
+        return `<div style="${safeBoxStyle}">${renderInlineHtmlForMjTable(b.children, disableWebfontFallbacks)}</div>`;
+      }
+      return "";
+    }).join("");
+  }
+  function renderMjmlContainer(node, indent, paddingBottom, disableWebfontFallbacks) {
+    const pad = paddingBottom > 0 ? `0px 0px ${paddingBottom}px 0px` : "0px";
+    const boxStyleParts = [`padding:${formatPaddingCss(node.padding)}`];
+    if (node.backgroundColor) boxStyleParts.push(`background-color:${sanitizeCssValue(node.backgroundColor)}`);
+    if (node.border) boxStyleParts.push(`border:${node.border.width}px ${node.border.style} ${sanitizeCssValue(node.border.color)}`);
+    if (node.borderRadius > 0) boxStyleParts.push(`border-radius:${node.borderRadius}px`);
+    if (node.layout === "horizontal" && node.columns && node.columns.length >= 2) {
+      const cells = node.columns.map((col) => {
+        const inner = renderInlineHtmlForMjTable(col.children, disableWebfontFallbacks);
+        return `          <td align="${col.horizontalAlign}" valign="${col.verticalAlign}" style="padding:2px 4px;">${inner}</td>`;
+      }).join("\n");
+      return [
+        `${indent}<mj-table padding="${pad}" cellpadding="0" cellspacing="0" width="100%">`,
+        `${indent}  <tr>`,
+        `${indent}    <td style="${escapeXml(boxStyleParts.join(";"))}">`,
+        `${indent}      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">`,
+        `${indent}        <tr>`,
+        cells,
+        `${indent}        </tr>`,
+        `${indent}      </table>`,
+        `${indent}    </td>`,
+        `${indent}  </tr>`,
+        `${indent}</mj-table>`
+      ].join("\n");
+    }
+    const innerHtml = renderInlineHtmlForMjTable(node.children, disableWebfontFallbacks);
+    return [
+      `${indent}<mj-table padding="${pad}" cellpadding="0" cellspacing="0" width="100%">`,
+      `${indent}  <tr>`,
+      `${indent}    <td style="${escapeXml(boxStyleParts.join(";"))}">${innerHtml}</td>`,
+      `${indent}  </tr>`,
+      `${indent}</mj-table>`
+    ].join("\n");
+  }
+  function renderMjmlBlocks(blocks, itemSpacing, indent, disableWebfontFallbacks) {
+    return blocks.map((block, idx) => {
+      const isLast = idx === blocks.length - 1;
+      const gap = !isLast && block.kind !== "spacer" ? itemSpacing : 0;
+      switch (block.kind) {
+        case "text":
+          return renderMjmlText(block, indent, gap, disableWebfontFallbacks);
+        case "button":
+          return renderMjmlButton(block, indent, gap, disableWebfontFallbacks);
+        case "image":
+          return renderMjmlImage(block, indent, gap);
+        case "divider":
+          return renderMjmlDivider(block, indent, gap);
+        case "spacer":
+          return renderMjmlSpacer(block, indent);
+        case "container":
+          return renderMjmlContainer(block, indent, gap, disableWebfontFallbacks);
+      }
+    }).join("\n");
+  }
+  function renderMjmlColumn(col, isMultiCol, disableWebfontFallbacks) {
+    const a = attrs({
+      width: isMultiCol ? `${col.widthPercent}%` : "100%",
+      "vertical-align": col.verticalAlign,
+      "background-color": col.backgroundColor ? sanitizeCssValue(col.backgroundColor) : void 0,
+      border: col.border ? `${col.border.width}px ${col.border.style} ${sanitizeCssValue(col.border.color)}` : void 0,
+      "border-radius": col.borderRadius > 0 ? `${col.borderRadius}px` : void 0,
+      padding: formatPaddingCss(col.padding)
+    });
+    const body = renderMjmlBlocks(col.children, col.itemSpacing, "        ", disableWebfontFallbacks);
+    return [
+      `      <mj-column${a}>`,
+      ...body ? [body] : [],
+      `      </mj-column>`
+    ].join("\n");
+  }
+  function renderMjmlSection(section, disableWebfontFallbacks) {
+    const isMultiCol = section.columns.length > 1;
+    const a = attrs({
+      "background-color": section.backgroundColor ? sanitizeCssValue(section.backgroundColor) : void 0,
+      border: section.border ? `${section.border.width}px ${section.border.style} ${sanitizeCssValue(section.border.color)}` : void 0,
+      "border-radius": section.borderRadius > 0 ? `${section.borderRadius}px` : void 0,
+      padding: formatPaddingCss(section.padding),
+      "text-align": section.align
+    });
+    const cols = section.columns.map((c) => renderMjmlColumn(c, isMultiCol, disableWebfontFallbacks)).join("\n");
+    return [
+      `    <mj-section${a}>`,
+      cols,
+      `    </mj-section>`
+    ].join("\n");
+  }
+  function compileIrToMjml(ir, options = {}) {
+    const disableWebfontFallbacks = options.disableWebfontFallbacks === true;
+    const defaultFont = resolveFontStack(ir.detectedFonts[0] ?? "Arial", disableWebfontFallbacks);
+    const headLines = [
+      `  <mj-head>`,
+      `    <mj-title>${escapeXml(ir.title)}</mj-title>`
+    ];
+    if (ir.preheader) {
+      headLines.push(`    <mj-preview>${escapeXml(ir.preheader)}</mj-preview>`);
+    }
+    headLines.push(
+      `    <mj-attributes>`,
+      `      <mj-all font-family="${escapeXml(defaultFont.cssStack)}" />`,
+      `      <mj-section background-color="${sanitizeCssValue(ir.contentBackgroundColor)}" />`,
+      `    </mj-attributes>`
+    );
+    if (ir.darkModeSupport) {
+      headLines.push(
+        `    <mj-raw>`,
+        `      <meta name="color-scheme" content="light dark" />`,
+        `      <meta name="supported-color-schemes" content="light dark" />`,
+        `    </mj-raw>`,
+        `    <mj-style>`,
+        `      :root { color-scheme: light dark; supported-color-schemes: light dark; }`,
+        `    </mj-style>`
+      );
+    }
+    headLines.push(`  </mj-head>`);
+    const sections = ir.sections.map((s) => renderMjmlSection(s, disableWebfontFallbacks)).join("\n");
+    return [
+      `<mjml lang="${escapeXml(ir.lang || "en")}">`,
+      headLines.join("\n"),
+      `  <mj-body background-color="${sanitizeCssValue(ir.outerBackgroundColor)}" width="${ir.widthPx}px">`,
+      sections,
+      `  </mj-body>`,
+      `</mjml>`
+    ].join("\n");
+  }
+
+  // src/compiler/react-email-compiler.ts
+  function styleObjLiteral(props) {
+    const entries = Object.entries(props).filter(([, v]) => v !== void 0 && v !== "");
+    if (entries.length === 0) return "{}";
+    const body = entries.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ");
+    return `{ ${body} }`;
+  }
+  function renderJsxTextChildren(node, ctx) {
+    if (node.segments && node.segments.length > 0) {
+      return node.segments.map((seg) => {
+        const textExpr2 = formatJsxText(seg.text);
+        const segStyle = {};
+        if (seg.color) segStyle.color = sanitizeCssValue(seg.color);
+        if (seg.bold) segStyle.fontWeight = 700;
+        if (seg.italic) segStyle.fontStyle = "italic";
+        if (seg.underline && seg.strikethrough) segStyle.textDecoration = "underline line-through";
+        else if (seg.underline) segStyle.textDecoration = "underline";
+        else if (seg.strikethrough) segStyle.textDecoration = "line-through";
+        if (seg.fontSize) segStyle.fontSize = `${seg.fontSize}px`;
+        if (seg.fontFamily) {
+          segStyle.fontFamily = resolveFontStack(seg.fontFamily, ctx.disableWebfontFallbacks).cssStack;
+        }
+        if (seg.href) {
+          ctx.used.add("Link");
+          if (!segStyle.color) segStyle.color = sanitizeCssValue(node.color);
+          return `<Link href={${JSON.stringify(seg.href)}} style={${styleObjLiteral(segStyle)}}>${textExpr2}</Link>`;
+        }
+        if (Object.keys(segStyle).length > 0) {
+          return `<span style={${styleObjLiteral(segStyle)}}>${textExpr2}</span>`;
+        }
+        return textExpr2;
+      }).join("");
+    }
+    const textExpr = formatJsxText(node.text);
+    if (node.href) {
+      ctx.used.add("Link");
+      return `<Link href={${JSON.stringify(node.href)}} style={${styleObjLiteral({
+        color: sanitizeCssValue(node.color),
+        textDecoration: node.textDecoration === "none" ? "underline" : node.textDecoration
+      })}}>${textExpr}</Link>`;
+    }
+    return textExpr;
+  }
+  function renderTsxText(node, indent, marginBottom, ctx) {
+    const font = resolveFontStack(node.fontFamily, ctx.disableWebfontFallbacks);
+    const style = {
+      margin: marginBottom > 0 ? `0 0 ${marginBottom}px 0` : "0",
+      fontFamily: font.cssStack,
+      fontSize: `${node.fontSize}px`,
+      fontWeight: node.fontWeight,
+      fontStyle: node.fontStyle !== "normal" ? node.fontStyle : void 0,
+      lineHeight: `${node.lineHeightPx}px`,
+      letterSpacing: node.letterSpacingPx !== 0 ? `${node.letterSpacingPx}px` : void 0,
+      color: sanitizeCssValue(node.color),
+      textAlign: node.textAlign,
+      textDecoration: node.textDecoration !== "none" ? node.textDecoration : void 0,
+      textTransform: node.textTransform !== "none" ? node.textTransform : void 0
+    };
+    const padCss = formatPaddingCss(node.padding);
+    if (padCss !== "0px") style.padding = padCss;
+    const content = renderJsxTextChildren(node, ctx);
+    if (node.semanticTag === "h1" || node.semanticTag === "h2" || node.semanticTag === "h3") {
+      ctx.used.add("Heading");
+      return `${indent}<Heading as={${JSON.stringify(node.semanticTag)}} style={${styleObjLiteral(style)}}>${content}</Heading>`;
+    }
+    ctx.used.add("Text");
+    return `${indent}<Text style={${styleObjLiteral(style)}}>${content}</Text>`;
+  }
+  function renderTsxButton(node, indent, marginBottom, ctx) {
+    ctx.used.add("Button");
+    const font = resolveFontStack(node.fontFamily, ctx.disableWebfontFallbacks);
+    const style = {
+      backgroundColor: sanitizeCssValue(node.backgroundColor),
+      color: sanitizeCssValue(node.textColor),
+      borderRadius: `${node.borderRadius}px`,
+      border: node.border ? `${node.border.width}px ${node.border.style} ${sanitizeCssValue(node.border.color)}` : void 0,
+      fontFamily: font.cssStack,
+      fontSize: `${node.fontSize}px`,
+      fontWeight: node.fontWeight,
+      lineHeight: `${node.lineHeightPx}px`,
+      padding: formatPaddingCss(node.padding),
+      textAlign: "center",
+      textDecoration: "none",
+      display: node.fullWidth ? "block" : "inline-block",
+      width: node.fullWidth ? "100%" : void 0,
+      boxSizing: node.fullWidth ? "border-box" : void 0
+    };
+    const wrapStyle = styleObjLiteral({
+      textAlign: node.align,
+      marginBottom: marginBottom > 0 ? `${marginBottom}px` : void 0
+    });
+    return [
+      `${indent}<div style={${wrapStyle}}>`,
+      `${indent}  <Button href={${JSON.stringify(node.href)}} style={${styleObjLiteral(style)}}>${formatJsxText(node.label)}</Button>`,
+      `${indent}</div>`
+    ].join("\n");
+  }
+  function renderTsxImage(node, indent, marginBottom, ctx) {
+    ctx.used.add("Img");
+    const imgStyle = {
+      display: "block",
+      maxWidth: "100%",
+      height: "auto",
+      borderRadius: node.borderRadius > 0 ? `${node.borderRadius}px` : void 0,
+      margin: node.align === "center" ? "0 auto" : node.align === "right" ? "0 0 0 auto" : "0",
+      marginBottom: marginBottom > 0 ? `${marginBottom}px` : void 0
+    };
+    const heightProp = node.heightPx ? ` height={${node.heightPx}}` : "";
+    const imgTag = `<Img src={${JSON.stringify(node.src)}} alt={${JSON.stringify(node.alt)}} width={${node.widthPx}}${heightProp} style={${styleObjLiteral(imgStyle)}} />`;
+    if (node.href) {
+      ctx.used.add("Link");
+      return `${indent}<Link href={${JSON.stringify(node.href)}}>${imgTag}</Link>`;
+    }
+    return `${indent}${imgTag}`;
+  }
+  function renderTsxDivider(node, indent, marginBottom, ctx) {
+    ctx.used.add("Hr");
+    const style = styleObjLiteral({
+      borderColor: sanitizeCssValue(node.color),
+      borderTopWidth: `${node.thickness}px`,
+      margin: `${node.padding.top}px 0 ${node.padding.bottom + marginBottom}px 0`
+    });
+    return `${indent}<Hr style={${style}} />`;
+  }
+  function renderTsxSpacer(node, indent) {
+    return `${indent}<div style={{ height: ${JSON.stringify(`${node.heightPx}px`)} }} />`;
+  }
+  function renderTsxContainer(node, indent, marginBottom, ctx) {
+    ctx.used.add("Section");
+    const style = {
+      backgroundColor: node.backgroundColor ? sanitizeCssValue(node.backgroundColor) : void 0,
+      border: node.border ? `${node.border.width}px ${node.border.style} ${sanitizeCssValue(node.border.color)}` : void 0,
+      borderRadius: node.borderRadius > 0 ? `${node.borderRadius}px` : void 0,
+      padding: formatPaddingCss(node.padding),
+      marginBottom: marginBottom > 0 ? `${marginBottom}px` : void 0
+    };
+    if (node.layout === "horizontal" && node.columns && node.columns.length >= 2) {
+      ctx.used.add("Row");
+      ctx.used.add("Column");
+      const cols = node.columns.map((c) => renderTsxColumn(c, `${indent}    `, true, ctx)).join("\n");
+      return [
+        `${indent}<Section style={${styleObjLiteral(style)}}>`,
+        `${indent}  <Row>`,
+        cols,
+        `${indent}  </Row>`,
+        `${indent}</Section>`
+      ].join("\n");
+    }
+    const children = renderTsxBlocks(node.children, node.itemSpacing, `${indent}  `, ctx);
+    return [
+      `${indent}<Section style={${styleObjLiteral(style)}}>`,
+      ...children ? [children] : [],
+      `${indent}</Section>`
+    ].join("\n");
+  }
+  function renderTsxBlocks(blocks, itemSpacing, indent, ctx) {
+    return blocks.map((block, idx) => {
+      const isLast = idx === blocks.length - 1;
+      const gap = !isLast && block.kind !== "spacer" ? itemSpacing : 0;
+      switch (block.kind) {
+        case "text":
+          return renderTsxText(block, indent, gap, ctx);
+        case "button":
+          return renderTsxButton(block, indent, gap, ctx);
+        case "image":
+          return renderTsxImage(block, indent, gap, ctx);
+        case "divider":
+          return renderTsxDivider(block, indent, gap, ctx);
+        case "spacer":
+          return renderTsxSpacer(block, indent);
+        case "container":
+          return renderTsxContainer(block, indent, gap, ctx);
+      }
+    }).join("\n");
+  }
+  function renderTsxColumn(col, indent, isMultiCol, ctx) {
+    ctx.used.add("Column");
+    const style = {
+      width: isMultiCol ? `${col.widthPercent}%` : "100%",
+      verticalAlign: col.verticalAlign,
+      textAlign: col.horizontalAlign,
+      backgroundColor: col.backgroundColor ? sanitizeCssValue(col.backgroundColor) : void 0,
+      border: col.border ? `${col.border.width}px ${col.border.style} ${sanitizeCssValue(col.border.color)}` : void 0,
+      borderRadius: col.borderRadius > 0 ? `${col.borderRadius}px` : void 0,
+      padding: formatPaddingCss(col.padding)
+    };
+    const inner = renderTsxBlocks(col.children, col.itemSpacing, `${indent}  `, ctx);
+    return [
+      `${indent}<Column style={${styleObjLiteral(style)}}>`,
+      ...inner ? [inner] : [],
+      `${indent}</Column>`
+    ].join("\n");
+  }
+  function renderTsxSection(section, indent, ctx) {
+    ctx.used.add("Section");
+    const style = {
+      backgroundColor: section.backgroundColor ? sanitizeCssValue(section.backgroundColor) : void 0,
+      border: section.border ? `${section.border.width}px ${section.border.style} ${sanitizeCssValue(section.border.color)}` : void 0,
+      borderRadius: section.borderRadius > 0 ? `${section.borderRadius}px` : void 0,
+      padding: formatPaddingCss(section.padding),
+      textAlign: section.align
+    };
+    if (section.columns.length > 1) {
+      ctx.used.add("Row");
+      const cols = section.columns.map((c) => renderTsxColumn(c, `${indent}    `, true, ctx)).join("\n");
+      return [
+        `${indent}<Section style={${styleObjLiteral(style)}}>`,
+        `${indent}  <Row>`,
+        cols,
+        `${indent}  </Row>`,
+        `${indent}</Section>`
+      ].join("\n");
+    }
+    const col = section.columns[0];
+    const inner = col ? renderTsxBlocks(col.children, col.itemSpacing, `${indent}  `, ctx) : "";
+    return [
+      `${indent}<Section style={${styleObjLiteral(style)}}>`,
+      ...inner ? [inner] : [],
+      `${indent}</Section>`
+    ].join("\n");
+  }
+  var RESERVED_COMPONENT_NAMES = /* @__PURE__ */ new Set([
+    "React",
+    "Html",
+    "Head",
+    "Preview",
+    "Body",
+    "Container",
+    "Section",
+    "Row",
+    "Column",
+    "Heading",
+    "Text",
+    "Button",
+    "Img",
+    "Hr",
+    "Link",
+    "Font",
+    "Markdown",
+    "CodeBlock",
+    "CodeInline",
+    "Tailwind",
+    "Props",
+    "Default",
+    "Function",
+    "Object",
+    "Array",
+    "String",
+    "Number",
+    "Boolean",
+    "Symbol",
+    "Error",
+    "Promise",
+    "Map",
+    "Set",
+    "Date",
+    "Math",
+    "JSON"
+  ]);
+  function compileIrToReactEmail(ir, options = {}) {
+    const ctx = {
+      used: /* @__PURE__ */ new Set(["Html", "Head", "Body", "Container"]),
+      disableWebfontFallbacks: options.disableWebfontFallbacks === true
+    };
+    if (ir.preheader) {
+      ctx.used.add("Preview");
+    }
+    const sectionsCode = ir.sections.map((s) => renderTsxSection(s, "          ", ctx)).join("\n");
+    let componentName = toPascalCaseIdentifier(options.componentName ?? ir.name ?? "LayoutMailEmail");
+    if (RESERVED_COMPONENT_NAMES.has(componentName) || ctx.used.has(componentName)) {
+      componentName = `${componentName}Email`;
+    }
+    const importOrder = [
+      "Body",
+      "Button",
+      "Column",
+      "Container",
+      "Head",
+      "Heading",
+      "Hr",
+      "Html",
+      "Img",
+      "Link",
+      "Preview",
+      "Row",
+      "Section",
+      "Text"
+    ];
+    const imports = importOrder.filter((name) => ctx.used.has(name));
+    const bodyStyle = styleObjLiteral({
+      backgroundColor: sanitizeCssValue(ir.outerBackgroundColor),
+      margin: "0",
+      padding: "16px 8px"
+    });
+    const containerStyle = styleObjLiteral({
+      backgroundColor: sanitizeCssValue(ir.contentBackgroundColor),
+      maxWidth: `${ir.widthPx}px`,
+      width: "100%",
+      margin: "0 auto"
+    });
+    const headChildren = [
+      `        <title>{title}</title>`
+    ];
+    if (ir.darkModeSupport) {
+      headChildren.push(
+        `        <meta name="color-scheme" content="light dark" />`,
+        `        <meta name="supported-color-schemes" content="light dark" />`
+      );
+    }
+    const lines = [
+      `import * as React from 'react';`,
+      `import {`,
+      ...imports.map((name) => `  ${name},`),
+      `} from '@react-email/components';`,
+      ``,
+      `export interface ${componentName}Props {`,
+      `  title?: string;`,
+      `  previewText?: string;`,
+      `}`,
+      ``,
+      `export function ${componentName}({`,
+      `  title = ${JSON.stringify(ir.title)},`,
+      `  previewText = ${JSON.stringify(ir.preheader)},`,
+      `}: ${componentName}Props = {}): React.ReactElement {`,
+      `  return (`,
+      `    <Html lang={${JSON.stringify(ir.lang || "en")}} dir={${JSON.stringify(ir.dir === "rtl" ? "rtl" : "ltr")}}>`,
+      `      <Head>`,
+      ...headChildren,
+      `      </Head>`
+    ];
+    if (ir.preheader) {
+      lines.push(`      {previewText ? <Preview>{previewText}</Preview> : null}`);
+    }
+    lines.push(
+      `      <Body style={${bodyStyle}}>`,
+      `        <Container style={${containerStyle}}>`,
+      ...sectionsCode ? [sectionsCode] : [],
+      `        </Container>`,
+      `      </Body>`,
+      `    </Html>`,
+      `  );`,
+      `}`,
+      ``,
+      `export default ${componentName};`,
+      ``
+    );
+    return lines.join("\n");
+  }
+
+  // src/compiler/linter.ts
+  var GMAIL_WARNING_BYTES = 9e4;
+  var GMAIL_CLIPPING_BYTES = 102400;
+  var RECOMMENDED_MAX_WIDTH_PX = 600;
+  var HARD_MAX_WIDTH_PX = 640;
+  var UNSUBSCRIBE_REGEX = /\b(unsubscribe|opt[\s-]?out|manage\s+preferences|email\s+preferences|notification\s+settings|hủy\s+đăng\s+ký)\b|\{%\s*unsubscribe\s*%\}|\{\{\s*[^}]*unsub[^}]*\}\}|\*\|UNSUB\|\*/i;
+  function walkBlocks(blocks, out) {
+    for (const block of blocks) {
+      switch (block.kind) {
+        case "text":
+          out.texts.push(block);
+          if (block.href) out.allHrefs.push(block.href);
+          if (block.unsafeHrefBlocked) out.unsafeUrlsBlocked += 1;
+          if (block.segments) {
+            for (const seg of block.segments) {
+              if (seg.href) out.allHrefs.push(seg.href);
+              if (seg.unsafeHrefBlocked) out.unsafeUrlsBlocked += 1;
+            }
+          }
+          break;
+        case "button":
+          out.buttons.push(block);
+          if (block.href) out.allHrefs.push(block.href);
+          if (block.unsafeHrefBlocked) out.unsafeUrlsBlocked += 1;
+          break;
+        case "image":
+          out.images.push(block);
+          if (block.href) out.allHrefs.push(block.href);
+          if (block.unsafeHrefBlocked) out.unsafeUrlsBlocked += 1;
+          if (block.unsafeSrcBlocked) out.unsafeUrlsBlocked += 1;
+          break;
+        case "container":
+          if (block.columns) {
+            for (const col of block.columns) {
+              walkBlocks(col.children, out);
+            }
+          }
+          walkBlocks(block.children, out);
+          break;
+        default:
+          break;
+      }
+    }
+  }
+  function collectNodes(ir) {
+    const out = {
+      texts: [],
+      buttons: [],
+      images: [],
+      allHrefs: [],
+      unsafeUrlsBlocked: 0
+    };
+    for (const section of ir.sections) {
+      for (const col of section.columns) {
+        walkBlocks(col.children, out);
+      }
+    }
+    return out;
+  }
+  function isLargeText(fontSize, fontWeight) {
+    return fontSize >= 24 || fontSize >= 19 && fontWeight >= 700;
+  }
+  function detectUnsubscribeLink(collected, html) {
+    for (const t of collected.texts) {
+      if (UNSUBSCRIBE_REGEX.test(t.text) && (t.href || t.segments?.some((s) => s.href))) {
+        return true;
+      }
+      if (t.href && UNSUBSCRIBE_REGEX.test(t.href)) return true;
+      if (t.segments) {
+        for (const s of t.segments) {
+          if (s.href && (UNSUBSCRIBE_REGEX.test(s.text) || UNSUBSCRIBE_REGEX.test(s.href))) {
+            return true;
+          }
+        }
+      }
+    }
+    for (const b of collected.buttons) {
+      if (UNSUBSCRIBE_REGEX.test(b.label) || UNSUBSCRIBE_REGEX.test(b.href)) return true;
+    }
+    const anchorRegex = /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+    let match;
+    while ((match = anchorRegex.exec(html)) !== null) {
+      if (UNSUBSCRIBE_REGEX.test(match[1]) || UNSUBSCRIBE_REGEX.test(match[2])) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function findUnfallbackFontFamiliesInHtml(html) {
+    const missing = /* @__PURE__ */ new Set();
+    const fontRegex = /font-family\s*:\s*([^;"<}]+)/gi;
+    let match;
+    while ((match = fontRegex.exec(html)) !== null) {
+      const declaration = match[1].replace(/!important/gi, "").trim();
+      if (!declaration) continue;
+      if (/^(inherit|initial|unset|revert)$/i.test(declaration)) continue;
+      if (!hasWebSafeFallback(declaration)) {
+        missing.add(declaration);
+      }
+    }
+    return Array.from(missing);
+  }
+  function runPreFlightLinter(ir, html) {
+    const issues = [];
+    const collected = collectNodes(ir);
+    let deduction = 0;
+    const htmlBytes = utf8ByteLength(html);
+    const htmlKilobytes = Number((htmlBytes / 1024).toFixed(2));
+    const gmailUtilizationPercent = Number((htmlBytes / GMAIL_CLIPPING_BYTES * 100).toFixed(1));
+    const isGmailClipped = htmlBytes >= GMAIL_CLIPPING_BYTES;
+    if (isGmailClipped) {
+      deduction += 30;
+      issues.push({
+        ruleId: "gmail-clipping-exceeded",
+        severity: "error",
+        category: "size",
+        title: "Gmail 102 KB Clipping Limit Exceeded",
+        message: `Compiled HTML is ${htmlBytes.toLocaleString("en-US")} bytes (${formatKilobytes(htmlBytes)}), exceeding Gmail's ${GMAIL_CLIPPING_BYTES.toLocaleString("en-US")}-byte clipping limit by ${(htmlBytes - GMAIL_CLIPPING_BYTES).toLocaleString("en-US")} bytes.`,
+        remediation: "Enable HTML minification, consolidate repeated sections, reduce nested Auto-Layout wrappers, or remove inline base64 images so HTML stays strictly below 102,400 bytes.",
+        metric: { htmlBytes, limitBytes: GMAIL_CLIPPING_BYTES, overflowBytes: htmlBytes - GMAIL_CLIPPING_BYTES }
+      });
+    } else if (htmlBytes >= GMAIL_WARNING_BYTES) {
+      deduction += 12;
+      issues.push({
+        ruleId: "gmail-clipping-warning",
+        severity: "warning",
+        category: "size",
+        title: "Approaching Gmail 102 KB Clipping Limit",
+        message: `Compiled HTML is ${htmlBytes.toLocaleString("en-US")} bytes (${formatKilobytes(htmlBytes)}, ${gmailUtilizationPercent}% of Gmail's limit). ESP tracking pixels and UTM rewriting may push it past 102,400 bytes.`,
+        remediation: "Leave at least 12 KB of headroom for ESP click-tracking links and personalization tags by simplifying redundant layout frames.",
+        metric: { htmlBytes, warningBytes: GMAIL_WARNING_BYTES, limitBytes: GMAIL_CLIPPING_BYTES }
+      });
+    } else {
+      issues.push({
+        ruleId: "gmail-clipping-pass",
+        severity: "pass",
+        category: "size",
+        title: "Gmail 102 KB Clipping Guard Passed",
+        message: `Compiled HTML is ${htmlBytes.toLocaleString("en-US")} bytes (${formatKilobytes(htmlBytes)} \u2014 ${gmailUtilizationPercent}% of 102,400-byte limit).`,
+        remediation: "No action needed.",
+        metric: { htmlBytes, limitBytes: GMAIL_CLIPPING_BYTES }
+      });
+    }
+    const hasDarkModeMeta = /<meta\s+[^>]*name=["']color-scheme["'][^>]*content=["'][^"']*dark[^"']*["'][^>]*>/i.test(html) || /<meta\s+[^>]*content=["'][^"']*dark[^"']*["'][^>]*name=["']color-scheme["'][^>]*>/i.test(html);
+    if (!hasDarkModeMeta) {
+      deduction += 8;
+      issues.push({
+        ruleId: "dark-mode-meta-missing",
+        severity: "warning",
+        category: "darkMode",
+        title: "Missing Dark Mode color-scheme Meta Tag",
+        message: 'HTML is missing <meta name="color-scheme" content="light dark">. Apple Mail, iOS Mail, and Outlook may apply unpredictable forced color inversion.',
+        remediation: "Enable Dark Mode Support in LayoutMail export settings to inject color-scheme meta tags and prefers-color-scheme CSS."
+      });
+    } else {
+      issues.push({
+        ruleId: "dark-mode-meta-pass",
+        severity: "pass",
+        category: "darkMode",
+        title: "Dark Mode color-scheme Meta Declared",
+        message: "Document declares light/dark color-scheme metadata and dark-mode CSS hooks.",
+        remediation: "No action needed."
+      });
+    }
+    let contrastFailuresLight = 0;
+    let contrastFailuresDark = 0;
+    let lightContrastDeduction = 0;
+    let darkContrastDeduction = 0;
+    const auditContrastPair = (params) => {
+      const large = isLargeText(params.fontSize, params.fontWeight);
+      const minRatio = large ? 3 : 4.5;
+      const ratioLight = contrastRatio(params.fg, params.bg);
+      if (ratioLight < minRatio) {
+        contrastFailuresLight += 1;
+        const step = contrastFailuresLight === 1 ? 10 : 3;
+        const add = Math.min(20 - lightContrastDeduction, step);
+        lightContrastDeduction += add;
+        deduction += add;
+        issues.push({
+          ruleId: "wcag-contrast-light",
+          severity: ratioLight < 3 ? "error" : "warning",
+          category: "accessibility",
+          title: `Low Light-Mode Contrast (${ratioLight.toFixed(2)}:1)`,
+          message: `"${params.nodeName}" has contrast ${ratioLight.toFixed(2)}:1 (${params.fg} on ${params.bg}), below WCAG AA ${minRatio}:1.`,
+          remediation: `Darken text color or lighten background color on "${params.nodeName}" to reach at least ${minRatio}:1 contrast.`,
+          nodeId: params.nodeId,
+          nodeName: params.nodeName,
+          metric: {
+            ratio: Number(ratioLight.toFixed(2)),
+            required: minRatio,
+            foreground: params.fg,
+            background: params.bg
+          }
+        });
+      }
+      const { darkFg, darkBg } = simulateDarkModePair(params.fg, params.bg, hasDarkModeMeta);
+      const ratioDark = contrastRatio(darkFg, darkBg);
+      if (darkBg !== params.bg && ratioDark < minRatio) {
+        contrastFailuresDark += 1;
+        const step = contrastFailuresDark === 1 ? 8 : 2;
+        const add = Math.min(15 - darkContrastDeduction, step);
+        darkContrastDeduction += add;
+        deduction += add;
+        issues.push({
+          ruleId: "wcag-contrast-dark",
+          severity: ratioDark < 2.5 ? "error" : "warning",
+          category: "darkMode",
+          title: `Dark-Mode Inversion Contrast Risk (${ratioDark.toFixed(2)}:1)`,
+          message: `"${params.nodeName}" drops to ${ratioDark.toFixed(2)}:1 in simulated Dark Mode (${darkFg} on ${darkBg}; original ${params.fg} on ${params.bg}).`,
+          remediation: "Avoid low-luminance saturated brand colors on white surfaces without dark-mode overrides, and declare color-scheme meta tags.",
+          nodeId: params.nodeId,
+          nodeName: params.nodeName,
+          metric: {
+            ratioDark: Number(ratioDark.toFixed(2)),
+            required: minRatio,
+            simulatedFg: darkFg,
+            simulatedBg: darkBg
+          }
+        });
+      }
+    };
+    for (const t of collected.texts) {
+      if (!t.text.trim()) continue;
+      auditContrastPair({
+        nodeId: t.id,
+        nodeName: t.name,
+        fg: t.color,
+        bg: t.effectiveBackgroundColor,
+        fontSize: t.fontSize,
+        fontWeight: t.fontWeight,
+        isButton: false
+      });
+    }
+    for (const b of collected.buttons) {
+      auditContrastPair({
+        nodeId: b.id,
+        nodeName: b.name,
+        fg: b.textColor,
+        bg: b.backgroundColor,
+        fontSize: b.fontSize,
+        fontWeight: b.fontWeight,
+        isButton: true
+      });
+    }
+    let transparentDarkPngWarnings = 0;
+    let pngDeduction = 0;
+    for (const img of collected.images) {
+      if (img.isTransparentPng && img.hasDarkForeground && relativeLuminance(img.effectiveBackgroundColor) > 0.6) {
+        transparentDarkPngWarnings += 1;
+        const add = Math.min(12 - pngDeduction, 6);
+        pngDeduction += add;
+        deduction += add;
+        issues.push({
+          ruleId: "dark-mode-transparent-png",
+          severity: "warning",
+          category: "darkMode",
+          title: "Dark Transparent PNG May Vanish in Dark Mode",
+          message: `Image "${img.name}" is a transparent PNG with dark foreground over a light surface (${img.effectiveBackgroundColor}). When Gmail/Apple Mail inverts the canvas to dark, dark pixels become unreadable.`,
+          remediation: "Add a subtle white stroke/glow around the logo, place it inside a fixed-fill badge container, or export a dark-mode-safe PNG.",
+          nodeId: img.id,
+          nodeName: img.name
+        });
+      }
+    }
+    let imagesMissingAlt = 0;
+    let altDeduction = 0;
+    for (const img of collected.images) {
+      if (!img.alt || img.alt.trim().length === 0) {
+        imagesMissingAlt += 1;
+        const step = imagesMissingAlt === 1 ? 8 : 2;
+        const add = Math.min(15 - altDeduction, step);
+        altDeduction += add;
+        deduction += add;
+        issues.push({
+          ruleId: "image-missing-alt",
+          severity: img.widthPx >= 32 ? "error" : "warning",
+          category: "accessibility",
+          title: "Image Missing Alt Text",
+          message: `Image "${img.name}" (${img.widthPx}px wide) has an empty alt attribute. Screen readers and blocked-image email clients will show blank boxes.`,
+          remediation: `Provide concise descriptive altText on layer "${img.name}" in Figma or LayoutMail inspector.`,
+          nodeId: img.id,
+          nodeName: img.name
+        });
+      }
+      if (!img.src) {
+        deduction += 5;
+        issues.push({
+          ruleId: "image-missing-src",
+          severity: "error",
+          category: "deliverability",
+          title: "Image Missing Source URL",
+          message: `Image "${img.name}" has no valid HTTPS image source URL.`,
+          remediation: "Host the image on an HTTPS CDN (e.g., Shopify/Klaviyo/Cloudflare R2) and attach its URL.",
+          nodeId: img.id,
+          nodeName: img.name
+        });
+      } else if (img.src.toLowerCase().startsWith("http://")) {
+        deduction += 3;
+        issues.push({
+          ruleId: "image-insecure-http",
+          severity: "warning",
+          category: "security",
+          title: "Non-HTTPS Image URL",
+          message: `Image "${img.name}" uses plain http:// (${img.src}), which modern webmail clients block as mixed content.`,
+          remediation: "Switch image URL to https://.",
+          nodeId: img.id,
+          nodeName: img.name
+        });
+      }
+    }
+    if (collected.images.length > 0 && imagesMissingAlt === 0) {
+      issues.push({
+        ruleId: "image-alt-pass",
+        severity: "pass",
+        category: "accessibility",
+        title: "All Images Have Alt Text",
+        message: `All ${collected.images.length} images include descriptive alt text.`,
+        remediation: "No action needed."
+      });
+    }
+    const hasUnsubscribeLink = detectUnsubscribeLink(collected, html);
+    if (!hasUnsubscribeLink) {
+      if (ir.emailCategory === "marketing") {
+        deduction += 15;
+        issues.push({
+          ruleId: "missing-unsubscribe",
+          severity: "error",
+          category: "deliverability",
+          title: "Missing Unsubscribe Link",
+          message: "No unsubscribe or email preferences link was detected. Gmail/Yahoo bulk sender rules, CAN-SPAM, and GDPR require a clear opt-out link in promotional emails.",
+          remediation: 'Add an "Unsubscribe" link in the footer (e.g., {{ unsubscribe_url }} or {% unsubscribe %} for Klaviyo).'
+        });
+      } else {
+        issues.push({
+          ruleId: "missing-unsubscribe-transactional",
+          severity: "info",
+          category: "deliverability",
+          title: "No Unsubscribe Link (Transactional Email)",
+          message: "Transactional receipts do not strictly require an unsubscribe link, though a notification preferences link is good UX.",
+          remediation: "Optional: link to account notification settings in footer."
+        });
+      }
+    } else {
+      issues.push({
+        ruleId: "unsubscribe-pass",
+        severity: "pass",
+        category: "deliverability",
+        title: "Unsubscribe / Preferences Link Detected",
+        message: "A compliant unsubscribe or preferences link is present in the email.",
+        remediation: "No action needed."
+      });
+    }
+    const hasPreheader = ir.preheader.trim().length > 0;
+    if (!hasPreheader) {
+      deduction += 6;
+      issues.push({
+        ruleId: "missing-preheader",
+        severity: "warning",
+        category: "deliverability",
+        title: "Missing Hidden Preheader Text",
+        message: "No preheader text is configured. Inbox previews will pull raw header/alt text instead of a compelling summary.",
+        remediation: "Add a 40\u2013110 character preheader in LayoutMail export settings."
+      });
+    } else if (ir.preheader.trim().length < 30 || ir.preheader.trim().length > 140) {
+      issues.push({
+        ruleId: "preheader-length-info",
+        severity: "info",
+        category: "deliverability",
+        title: "Preheader Length Outside Ideal Window",
+        message: `Preheader is ${ir.preheader.trim().length} characters (recommended 40\u2013130 characters for mobile inbox previews).`,
+        remediation: "Adjust preheader length to 40\u2013130 characters.",
+        metric: { length: ir.preheader.trim().length }
+      });
+    } else {
+      issues.push({
+        ruleId: "preheader-pass",
+        severity: "pass",
+        category: "deliverability",
+        title: "Preheader Text Configured",
+        message: `Preheader (${ir.preheader.trim().length} chars) is hidden with zero-width padding so inbox previews stay clean.`,
+        remediation: "No action needed."
+      });
+    }
+    const unfallbackFonts = findUnfallbackFontFamiliesInHtml(html);
+    if (unfallbackFonts.length > 0) {
+      deduction += 8;
+      issues.push({
+        ruleId: "webfont-missing-fallback",
+        severity: "error",
+        category: "layout",
+        title: "Webfont Missing Web-Safe Fallback Stack",
+        message: `Detected font-family declaration(s) without a web-safe fallback: ${unfallbackFonts.join(" | ")}. Outlook Desktop will fall back to Times New Roman.`,
+        remediation: "Append a web-safe fallback stack (e.g., Arial, Helvetica, sans-serif or Georgia, serif) to every font-family declaration.",
+        metric: { count: unfallbackFonts.length }
+      });
+    } else {
+      issues.push({
+        ruleId: "webfont-fallback-pass",
+        severity: "pass",
+        category: "layout",
+        title: "Web-Safe Font Fallbacks Present",
+        message: "Every font-family declaration includes a valid web-safe fallback stack for Outlook & Gmail.",
+        remediation: "No action needed."
+      });
+    }
+    if (ir.widthPx > HARD_MAX_WIDTH_PX) {
+      deduction += 10;
+      issues.push({
+        ruleId: "email-width-exceeded",
+        severity: "error",
+        category: "layout",
+        title: `Email Canvas Width Too Wide (${ir.widthPx}px)`,
+        message: `Root Figma frame width is ${ir.widthPx}px, exceeding the 600\u2013640px safe email viewport ceiling. Desktop webmail panes and Outlook will clip or force horizontal scrolling.`,
+        remediation: "Resize the root Figma Auto-Layout frame to 600px (maximum 640px).",
+        metric: { widthPx: ir.widthPx, recommendedMaxPx: RECOMMENDED_MAX_WIDTH_PX, hardMaxPx: HARD_MAX_WIDTH_PX }
+      });
+    } else if (ir.widthPx > RECOMMENDED_MAX_WIDTH_PX) {
+      deduction += 4;
+      issues.push({
+        ruleId: "email-width-wide",
+        severity: "warning",
+        category: "layout",
+        title: `Canvas Width Above 600px Standard (${ir.widthPx}px)`,
+        message: `Root frame width is ${ir.widthPx}px. While acceptable up to 640px, 600px yields the widest compatibility across legacy Outlook reading panes.`,
+        remediation: "Consider setting root frame width to 600px.",
+        metric: { widthPx: ir.widthPx }
+      });
+    } else {
+      issues.push({
+        ruleId: "email-width-pass",
+        severity: "pass",
+        category: "layout",
+        title: `Email Width Optimal (${ir.widthPx}px)`,
+        message: `Canvas width (${ir.widthPx}px) fits cleanly within standard desktop and mobile email viewports.`,
+        remediation: "No action needed."
+      });
+    }
+    let smallTapButtons = 0;
+    for (const btn of collected.buttons) {
+      if (btn.heightPx < 40) {
+        smallTapButtons += 1;
+        if (smallTapButtons <= 2) deduction += 4;
+        issues.push({
+          ruleId: "mobile-tap-target-small",
+          severity: "warning",
+          category: "accessibility",
+          title: `CTA Button Tap Target Small (${btn.heightPx}px)`,
+          message: `Button "${btn.name}" is ${btn.heightPx}px tall, below the recommended 40\u201344px mobile touch target.`,
+          remediation: "Increase vertical padding on the button frame in Figma so total height is at least 44px.",
+          nodeId: btn.id,
+          nodeName: btn.name,
+          metric: { heightPx: btn.heightPx }
+        });
+      }
+    }
+    if (collected.unsafeUrlsBlocked > 0) {
+      deduction += 10;
+      issues.push({
+        ruleId: "unsafe-url-blocked",
+        severity: "error",
+        category: "security",
+        title: `Blocked ${collected.unsafeUrlsBlocked} Unsafe URL(s)`,
+        message: `LayoutMail neutralized ${collected.unsafeUrlsBlocked} dangerous or malformed URL(s) (e.g., javascript:, data:text/html, or quote injection) to prevent XSS.`,
+        remediation: "Replace neutralized links in Figma with valid https://, mailto:, or ESP merge tags.",
+        metric: { blockedCount: collected.unsafeUrlsBlocked }
+      });
+    }
+    const score = Math.max(0, Math.min(100, Math.round(100 - deduction)));
+    const grade = score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 45 ? "D" : "F";
+    const summary = {
+      errors: issues.filter((i) => i.severity === "error").length,
+      warnings: issues.filter((i) => i.severity === "warning").length,
+      infos: issues.filter((i) => i.severity === "info").length,
+      passes: issues.filter((i) => i.severity === "pass").length
+    };
+    const metrics = {
+      htmlBytes,
+      htmlKilobytes,
+      gmailLimitBytes: GMAIL_CLIPPING_BYTES,
+      gmailWarningBytes: GMAIL_WARNING_BYTES,
+      gmailUtilizationPercent,
+      isGmailClipped,
+      hasDarkModeMeta,
+      hasUnsubscribeLink,
+      hasPreheader,
+      canvasWidthPx: ir.widthPx,
+      imagesTotal: collected.images.length,
+      imagesMissingAlt,
+      contrastFailuresLight,
+      contrastFailuresDark,
+      transparentDarkPngWarnings,
+      unfallbackWebfonts: unfallbackFonts.length,
+      unsafeUrlsBlocked: collected.unsafeUrlsBlocked
+    };
+    return {
+      score,
+      grade,
+      passed: summary.errors === 0,
+      summary,
+      metrics,
+      issues
+    };
+  }
+
+  // src/compiler/esp-export.ts
+  function buildEspExportPayload(result, provider) {
+    const safeSlug = result.ir.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "layoutmail-template";
+    switch (provider) {
+      case "klaviyo":
+        return {
+          provider: "klaviyo",
+          filename: `${safeSlug}.klaviyo.json`,
+          mimeType: "application/json",
+          endpointHint: "POST https://a.klaviyo.com/api/templates/",
+          payload: JSON.stringify(
+            {
+              data: {
+                type: "template",
+                attributes: {
+                  name: result.ir.title,
+                  editor_type: "CODE",
+                  html: result.html,
+                  text: result.ir.preheader || result.ir.title
+                }
+              }
+            },
+            null,
+            2
+          ),
+          notes: "Ready for Klaviyo Templates API (revision 2024-10-15+) or paste HTML directly into Klaviyo Custom HTML editor."
+        };
+      case "mailchimp":
+        return {
+          provider: "mailchimp",
+          filename: `${safeSlug}.mailchimp.json`,
+          mimeType: "application/json",
+          endpointHint: "POST https://<dc>.api.mailchimp.com/3.0/templates",
+          payload: JSON.stringify(
+            {
+              name: result.ir.title,
+              html: result.html
+            },
+            null,
+            2
+          ),
+          notes: "Use with Mailchimp Marketing API /3.0/templates or upload HTML in Code Your Own."
+        };
+      case "resend":
+        return {
+          provider: "resend",
+          filename: `${safeSlug}.resend.tsx`,
+          mimeType: "text/plain",
+          endpointHint: "resend.emails.send({ from, to, subject, react: <Template /> })",
+          payload: result.reactEmailTsx,
+          notes: "Drop directly into your Next.js / Node.js Resend emails/ folder with @react-email/components."
+        };
+      case "brevo":
+        return {
+          provider: "brevo",
+          filename: `${safeSlug}.brevo.json`,
+          mimeType: "application/json",
+          endpointHint: "POST https://api.brevo.com/v3/smtp/templates",
+          payload: JSON.stringify(
+            {
+              templateName: result.ir.title,
+              subject: result.ir.title,
+              htmlContent: result.html,
+              isActive: true
+            },
+            null,
+            2
+          ),
+          notes: "Ready for Brevo Transactional/Campaign Templates API."
+        };
+    }
+  }
+
+  // src/compiler/index.ts
+  function compileFigmaToEmail(input, options = {}) {
+    const ir = normalizeFigmaAstToIR(input, options);
+    const html = compileIrToHtml(ir, options);
+    const htmlBytes = utf8ByteLength(html);
+    const mjml = compileIrToMjml(ir, options);
+    const reactEmailTsx = compileIrToReactEmail(ir, options);
+    const lint = runPreFlightLinter(ir, html);
+    return {
+      ir,
+      html,
+      htmlBytes,
+      mjml,
+      reactEmailTsx,
+      lint
+    };
+  }
+
+  // src/fixtures/samples.ts
+  function rgb(hex) {
+    const clean = hex.replace("#", "");
+    return {
+      r: parseInt(clean.slice(0, 2), 16) / 255,
+      g: parseInt(clean.slice(2, 4), 16) / 255,
+      b: parseInt(clean.slice(4, 6), 16) / 255
+    };
+  }
+  var ECOMMERCE_PROMO_FIXTURE = {
+    id: "1:100",
+    name: "Autumn Drop Promo Newsletter",
+    type: "FRAME",
+    layoutMode: "VERTICAL",
+    width: 600,
+    itemSpacing: 0,
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+    fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+    preheader: "Unlock 25% off the Autumn Merino Capsule \u2014 free express shipping ends Sunday.",
+    darkModeSupport: true,
+    emailCategory: "marketing",
+    lang: "en",
+    children: [
+      // Top Announcement Bar
+      {
+        id: "1:101",
+        name: "Announcement Bar",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: 600,
+        paddingTop: 10,
+        paddingRight: 24,
+        paddingBottom: 10,
+        paddingLeft: 24,
+        counterAxisAlignItems: "CENTER",
+        fills: [{ type: "SOLID", color: rgb("#111827") }],
+        children: [
+          {
+            id: "1:102",
+            name: "Announcement Copy",
+            type: "TEXT",
+            characters: "FREE EXPRESS SHIPPING ON ORDERS OVER $120 \xB7 USE CODE AUTUMN25",
+            fontName: { family: "Inter", style: "SemiBold" },
+            fontSize: 12,
+            fontWeight: 600,
+            lineHeight: { unit: "PIXELS", value: 18 },
+            letterSpacing: { unit: "PIXELS", value: 0.8 },
+            textAlignHorizontal: "CENTER",
+            fills: [{ type: "SOLID", color: rgb("#F9FAFB") }]
+          }
+        ]
+      },
+      // Header Row (Logo + View Online Link)
+      {
+        id: "1:103",
+        name: "Header Bar",
+        type: "FRAME",
+        layoutMode: "HORIZONTAL",
+        width: 600,
+        paddingTop: 20,
+        paddingRight: 28,
+        paddingBottom: 16,
+        paddingLeft: 28,
+        primaryAxisAlignItems: "SPACE_BETWEEN",
+        counterAxisAlignItems: "CENTER",
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: "1:104",
+            name: "Brand Wordmark",
+            type: "TEXT",
+            characters: "NORDKRAFT ATELIER",
+            fontName: { family: "Plus Jakarta Sans", style: "Bold" },
+            fontSize: 18,
+            fontWeight: 700,
+            lineHeight: { unit: "PIXELS", value: 24 },
+            letterSpacing: { unit: "PIXELS", value: 1.5 },
+            fills: [{ type: "SOLID", color: rgb("#111827") }]
+          },
+          {
+            id: "1:105",
+            name: "View in Browser Link",
+            type: "TEXT",
+            characters: "Shop All \u2192",
+            fontName: { family: "Inter", style: "Medium" },
+            fontSize: 13,
+            fontWeight: 500,
+            lineHeight: { unit: "PIXELS", value: 20 },
+            textAlignHorizontal: "RIGHT",
+            textDecoration: "UNDERLINE",
+            fills: [{ type: "SOLID", color: rgb("#374151") }],
+            hyperlink: { type: "URL", value: "https://nordkraft.example.com/collections/autumn" }
+          }
+        ]
+      },
+      // Hero Section
+      {
+        id: "1:106",
+        name: "Hero Section",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: 600,
+        itemSpacing: 16,
+        paddingTop: 12,
+        paddingRight: 28,
+        paddingBottom: 28,
+        paddingLeft: 28,
+        counterAxisAlignItems: "CENTER",
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: "1:107",
+            name: "Hero Editorial Photo",
+            type: "IMAGE",
+            width: 544,
+            height: 280,
+            cornerRadius: 12,
+            imageSrc: "https://cdn.nordkraft.example.com/campaigns/autumn-merino-hero.jpg",
+            altText: "Model wearing charcoal merino wool overshirt in crisp autumn light",
+            hyperlink: { type: "URL", value: "https://nordkraft.example.com/autumn-drop" }
+          },
+          {
+            id: "1:108",
+            name: "Hero Headline",
+            type: "TEXT",
+            characters: "Warmth Engineered for Every Forecast",
+            fontName: { family: "Plus Jakarta Sans", style: "Bold" },
+            fontSize: 28,
+            fontWeight: 700,
+            lineHeight: { unit: "PIXELS", value: 36 },
+            textAlignHorizontal: "CENTER",
+            fills: [{ type: "SOLID", color: rgb("#111827") }]
+          },
+          {
+            id: "1:109",
+            name: "Hero Body Copy",
+            type: "TEXT",
+            characters: "Our limited-run 100% Australian merino layers are woven for breathability on chilly commutes. Take 25% off before Sunday midnight.",
+            fontName: { family: "Inter", style: "Regular" },
+            fontSize: 15,
+            fontWeight: 400,
+            lineHeight: { unit: "PIXELS", value: 24 },
+            textAlignHorizontal: "CENTER",
+            fills: [{ type: "SOLID", color: rgb("#374151") }]
+          },
+          {
+            id: "1:110",
+            name: "Hero Primary CTA Button",
+            type: "FRAME",
+            role: "button",
+            layoutMode: "HORIZONTAL",
+            width: 224,
+            height: 48,
+            paddingTop: 14,
+            paddingRight: 28,
+            paddingBottom: 14,
+            paddingLeft: 28,
+            cornerRadius: 8,
+            fills: [{ type: "SOLID", color: rgb("#0F766E") }],
+            hyperlink: { type: "URL", value: "https://nordkraft.example.com/autumn-drop?utm_source=email" },
+            children: [
+              {
+                id: "1:111",
+                name: "Hero CTA Label",
+                type: "TEXT",
+                characters: "Shop Autumn Drop",
+                fontName: { family: "Inter", style: "SemiBold" },
+                fontSize: 15,
+                fontWeight: 600,
+                lineHeight: { unit: "PIXELS", value: 20 },
+                fills: [{ type: "SOLID", color: rgb("#FFFFFF") }]
+              }
+            ]
+          }
+        ]
+      },
+      // Multi-Column Product Grid (2-Column HORIZONTAL Auto-Layout)
+      {
+        id: "1:112",
+        name: "Featured 2-Col Product Grid",
+        type: "FRAME",
+        layoutMode: "HORIZONTAL",
+        width: 600,
+        itemSpacing: 16,
+        paddingTop: 24,
+        paddingRight: 28,
+        paddingBottom: 28,
+        paddingLeft: 28,
+        fills: [{ type: "SOLID", color: rgb("#F9FAFB") }],
+        children: [
+          // Column 1: Product Card A
+          {
+            id: "1:113",
+            name: "Product Card Left",
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            layoutSizingHorizontal: "FILL",
+            itemSpacing: 10,
+            paddingTop: 14,
+            paddingRight: 14,
+            paddingBottom: 16,
+            paddingLeft: 14,
+            cornerRadius: 10,
+            fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+            strokes: [{ type: "SOLID", color: rgb("#E5E7EB") }],
+            strokeWeight: 1,
+            children: [
+              {
+                id: "1:114",
+                name: "Merino Overshirt Image",
+                type: "IMAGE",
+                width: 234,
+                height: 170,
+                cornerRadius: 6,
+                imageSrc: "https://cdn.nordkraft.example.com/products/merino-overshirt.jpg",
+                altText: "Charcoal Merino Wool Overshirt front view"
+              },
+              {
+                id: "1:115",
+                name: "Product A Title",
+                type: "TEXT",
+                characters: "Merino Wool Overshirt",
+                fontName: { family: "Plus Jakarta Sans", style: "Bold" },
+                fontSize: 16,
+                fontWeight: 700,
+                lineHeight: { unit: "PIXELS", value: 22 },
+                fills: [{ type: "SOLID", color: rgb("#111827") }]
+              },
+              {
+                id: "1:116",
+                name: "Product A Price",
+                type: "TEXT",
+                characters: "$148 \xB7 Save $50",
+                fontName: { family: "Inter", style: "Medium" },
+                fontSize: 14,
+                fontWeight: 500,
+                lineHeight: { unit: "PIXELS", value: 20 },
+                fills: [{ type: "SOLID", color: rgb("#374151") }]
+              },
+              {
+                id: "1:117",
+                name: "Product A CTA Button",
+                type: "FRAME",
+                role: "button",
+                layoutMode: "HORIZONTAL",
+                layoutSizingHorizontal: "FILL",
+                height: 44,
+                paddingTop: 11,
+                paddingRight: 16,
+                paddingBottom: 11,
+                paddingLeft: 16,
+                cornerRadius: 6,
+                fills: [{ type: "SOLID", color: rgb("#111827") }],
+                hyperlink: { type: "URL", value: "https://nordkraft.example.com/p/merino-overshirt" },
+                children: [
+                  {
+                    id: "1:118",
+                    name: "Product A CTA Text",
+                    type: "TEXT",
+                    characters: "View Overshirt",
+                    fontName: { family: "Inter", style: "SemiBold" },
+                    fontSize: 14,
+                    fontWeight: 600,
+                    lineHeight: { unit: "PIXELS", value: 20 },
+                    fills: [{ type: "SOLID", color: rgb("#FFFFFF") }]
+                  }
+                ]
+              }
+            ]
+          },
+          // Column 2: Product Card B
+          {
+            id: "1:119",
+            name: "Product Card Right",
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            layoutSizingHorizontal: "FILL",
+            itemSpacing: 10,
+            paddingTop: 14,
+            paddingRight: 14,
+            paddingBottom: 16,
+            paddingLeft: 14,
+            cornerRadius: 10,
+            fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+            strokes: [{ type: "SOLID", color: rgb("#E5E7EB") }],
+            strokeWeight: 1,
+            children: [
+              {
+                id: "1:120",
+                name: "Ribbed Crewneck Image",
+                type: "IMAGE",
+                width: 234,
+                height: 170,
+                cornerRadius: 6,
+                imageSrc: "https://cdn.nordkraft.example.com/products/ribbed-crewneck.jpg",
+                altText: "Oatmeal Ribbed Cashmere-Merino Crewneck Sweater"
+              },
+              {
+                id: "1:121",
+                name: "Product B Title",
+                type: "TEXT",
+                characters: "Ribbed Merino Crewneck",
+                fontName: { family: "Plus Jakarta Sans", style: "Bold" },
+                fontSize: 16,
+                fontWeight: 700,
+                lineHeight: { unit: "PIXELS", value: 22 },
+                fills: [{ type: "SOLID", color: rgb("#111827") }]
+              },
+              {
+                id: "1:122",
+                name: "Product B Price",
+                type: "TEXT",
+                characters: "$118 \xB7 Save $40",
+                fontName: { family: "Inter", style: "Medium" },
+                fontSize: 14,
+                fontWeight: 500,
+                lineHeight: { unit: "PIXELS", value: 20 },
+                fills: [{ type: "SOLID", color: rgb("#374151") }]
+              },
+              {
+                id: "1:123",
+                name: "Product B CTA Button",
+                type: "FRAME",
+                role: "button",
+                layoutMode: "HORIZONTAL",
+                layoutSizingHorizontal: "FILL",
+                height: 44,
+                paddingTop: 11,
+                paddingRight: 16,
+                paddingBottom: 11,
+                paddingLeft: 16,
+                cornerRadius: 6,
+                fills: [{ type: "SOLID", color: rgb("#111827") }],
+                hyperlink: { type: "URL", value: "https://nordkraft.example.com/p/ribbed-crewneck" },
+                children: [
+                  {
+                    id: "1:124",
+                    name: "Product B CTA Text",
+                    type: "TEXT",
+                    characters: "View Crewneck",
+                    fontName: { family: "Inter", style: "SemiBold" },
+                    fontSize: 14,
+                    fontWeight: 600,
+                    lineHeight: { unit: "PIXELS", value: 20 },
+                    fills: [{ type: "SOLID", color: rgb("#FFFFFF") }]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      // Compliant Footer with Unsubscribe Link
+      {
+        id: "1:125",
+        name: "Email Footer",
+        type: "FRAME",
+        role: "footer",
+        layoutMode: "VERTICAL",
+        width: 600,
+        itemSpacing: 8,
+        paddingTop: 24,
+        paddingRight: 28,
+        paddingBottom: 28,
+        paddingLeft: 28,
+        counterAxisAlignItems: "CENTER",
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: "1:126",
+            name: "Divider Line",
+            type: "RECTANGLE",
+            width: 544,
+            height: 1,
+            fills: [{ type: "SOLID", color: rgb("#E5E7EB") }]
+          },
+          {
+            id: "1:127",
+            name: "Company Address",
+            type: "TEXT",
+            characters: "Nordkraft Atelier Inc. \xB7 420 Mercer St, Seattle, WA 98109",
+            fontName: { family: "Inter", style: "Regular" },
+            fontSize: 12,
+            fontWeight: 400,
+            lineHeight: { unit: "PIXELS", value: 18 },
+            textAlignHorizontal: "CENTER",
+            fills: [{ type: "SOLID", color: rgb("#374151") }]
+          },
+          {
+            id: "1:128",
+            name: "Unsubscribe Controls",
+            type: "TEXT",
+            characters: "Manage Preferences \xB7 Unsubscribe",
+            fontName: { family: "Inter", style: "Regular" },
+            fontSize: 12,
+            fontWeight: 400,
+            lineHeight: { unit: "PIXELS", value: 18 },
+            textAlignHorizontal: "CENTER",
+            fills: [{ type: "SOLID", color: rgb("#374151") }],
+            styledTextSegments: [
+              {
+                characters: "Manage Preferences",
+                textDecoration: "UNDERLINE",
+                hyperlink: { type: "URL", value: "{{ manage_preferences_url }}" }
+              },
+              {
+                characters: "  \xB7  "
+              },
+              {
+                characters: "Unsubscribe",
+                textDecoration: "UNDERLINE",
+                hyperlink: { type: "URL", value: "{% unsubscribe %}" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+  var ORDER_RECEIPT_FIXTURE = {
+    id: "2:100",
+    name: "Order Receipt #LM-84920",
+    type: "FRAME",
+    layoutMode: "VERTICAL",
+    width: 600,
+    itemSpacing: 0,
+    fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+    preheader: "Order #LM-84920 confirmed \u2014 total $266.00 paid. Track delivery status inside.",
+    darkModeSupport: true,
+    emailCategory: "transactional",
+    lang: "en",
+    children: [
+      // Receipt Header
+      {
+        id: "2:101",
+        name: "Receipt Header",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: 600,
+        itemSpacing: 8,
+        paddingTop: 28,
+        paddingRight: 32,
+        paddingBottom: 20,
+        paddingLeft: 32,
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: "2:102",
+            name: "Status Label",
+            type: "TEXT",
+            characters: "ORDER CONFIRMED",
+            fontName: { family: "Inter", style: "Bold" },
+            fontSize: 12,
+            fontWeight: 700,
+            lineHeight: { unit: "PIXELS", value: 16 },
+            letterSpacing: { unit: "PIXELS", value: 1.2 },
+            fills: [{ type: "SOLID", color: rgb("#111827") }]
+          },
+          {
+            id: "2:103",
+            name: "Receipt Heading",
+            type: "TEXT",
+            characters: "Thanks for your order, Minh!",
+            fontName: { family: "Inter", style: "Bold" },
+            fontSize: 24,
+            fontWeight: 700,
+            lineHeight: { unit: "PIXELS", value: 32 },
+            fills: [{ type: "SOLID", color: rgb("#111827") }]
+          },
+          {
+            id: "2:104",
+            name: "Receipt Subtitle",
+            type: "TEXT",
+            characters: "Receipt #LM-84920 \xB7 Paid on December 26, 2026 via Visa ending in 4242. We will email tracking details once your parcel ships.",
+            fontName: { family: "Inter", style: "Regular" },
+            fontSize: 14,
+            fontWeight: 400,
+            lineHeight: { unit: "PIXELS", value: 22 },
+            fills: [{ type: "SOLID", color: rgb("#374151") }]
+          }
+        ]
+      },
+      // 2-Column Shipping & Billing Info
+      {
+        id: "2:105",
+        name: "Address Metadata Grid",
+        type: "FRAME",
+        layoutMode: "HORIZONTAL",
+        width: 600,
+        itemSpacing: 16,
+        paddingTop: 8,
+        paddingRight: 32,
+        paddingBottom: 20,
+        paddingLeft: 32,
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: "2:106",
+            name: "Shipping Box",
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            layoutSizingHorizontal: "FILL",
+            itemSpacing: 4,
+            paddingTop: 14,
+            paddingRight: 16,
+            paddingBottom: 14,
+            paddingLeft: 16,
+            cornerRadius: 8,
+            fills: [{ type: "SOLID", color: rgb("#F9FAFB") }],
+            strokes: [{ type: "SOLID", color: rgb("#E5E7EB") }],
+            strokeWeight: 1,
+            children: [
+              {
+                id: "2:107",
+                name: "Shipping Title",
+                type: "TEXT",
+                characters: "SHIPPING TO",
+                fontName: { family: "Inter", style: "Bold" },
+                fontSize: 11,
+                fontWeight: 700,
+                lineHeight: { unit: "PIXELS", value: 16 },
+                fills: [{ type: "SOLID", color: rgb("#374151") }]
+              },
+              {
+                id: "2:108",
+                name: "Shipping Address",
+                type: "TEXT",
+                characters: "Minh Nguyen\n128 Le Loi, District 1\nHo Chi Minh City, VN",
+                fontName: { family: "Inter", style: "Regular" },
+                fontSize: 13,
+                fontWeight: 400,
+                lineHeight: { unit: "PIXELS", value: 20 },
+                fills: [{ type: "SOLID", color: rgb("#111827") }]
+              }
+            ]
+          },
+          {
+            id: "2:109",
+            name: "Payment Box",
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            layoutSizingHorizontal: "FILL",
+            itemSpacing: 4,
+            paddingTop: 14,
+            paddingRight: 16,
+            paddingBottom: 14,
+            paddingLeft: 16,
+            cornerRadius: 8,
+            fills: [{ type: "SOLID", color: rgb("#F9FAFB") }],
+            strokes: [{ type: "SOLID", color: rgb("#E5E7EB") }],
+            strokeWeight: 1,
+            children: [
+              {
+                id: "2:110",
+                name: "Payment Title",
+                type: "TEXT",
+                characters: "PAYMENT METHOD",
+                fontName: { family: "Inter", style: "Bold" },
+                fontSize: 11,
+                fontWeight: 700,
+                lineHeight: { unit: "PIXELS", value: 16 },
+                fills: [{ type: "SOLID", color: rgb("#374151") }]
+              },
+              {
+                id: "2:111",
+                name: "Payment Details",
+                type: "TEXT",
+                characters: "Visa \u2022\u2022\u2022\u2022 4242\nExpress DHL Courier\nEst. Delivery: Dec 30",
+                fontName: { family: "Inter", style: "Regular" },
+                fontSize: 13,
+                fontWeight: 400,
+                lineHeight: { unit: "PIXELS", value: 20 },
+                fills: [{ type: "SOLID", color: rgb("#111827") }]
+              }
+            ]
+          }
+        ]
+      },
+      // Itemized Order Summary Card
+      {
+        id: "2:112",
+        name: "Order Items Section",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: 600,
+        itemSpacing: 16,
+        paddingTop: 4,
+        paddingRight: 32,
+        paddingBottom: 24,
+        paddingLeft: 32,
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: "2:113",
+            name: "Summary Card",
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            width: 536,
+            itemSpacing: 10,
+            paddingTop: 18,
+            paddingRight: 18,
+            paddingBottom: 18,
+            paddingLeft: 18,
+            cornerRadius: 10,
+            fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+            strokes: [{ type: "SOLID", color: rgb("#E5E7EB") }],
+            strokeWeight: 1,
+            children: [
+              {
+                id: "2:114",
+                name: "Line Item 1",
+                type: "FRAME",
+                layoutMode: "HORIZONTAL",
+                primaryAxisAlignItems: "SPACE_BETWEEN",
+                width: 500,
+                children: [
+                  {
+                    id: "2:115",
+                    name: "Item 1 Label",
+                    type: "TEXT",
+                    characters: "Merino Wool Overshirt (Charcoal, M) \xD7 1",
+                    fontName: { family: "Inter", style: "Medium" },
+                    fontSize: 14,
+                    fontWeight: 500,
+                    lineHeight: { unit: "PIXELS", value: 20 },
+                    fills: [{ type: "SOLID", color: rgb("#111827") }]
+                  },
+                  {
+                    id: "2:116",
+                    name: "Item 1 Price",
+                    type: "TEXT",
+                    characters: "$148.00",
+                    fontName: { family: "JetBrains Mono", style: "Regular" },
+                    fontSize: 14,
+                    fontWeight: 400,
+                    lineHeight: { unit: "PIXELS", value: 20 },
+                    textAlignHorizontal: "RIGHT",
+                    fills: [{ type: "SOLID", color: rgb("#111827") }]
+                  }
+                ]
+              },
+              {
+                id: "2:117",
+                name: "Line Item 2",
+                type: "FRAME",
+                layoutMode: "HORIZONTAL",
+                primaryAxisAlignItems: "SPACE_BETWEEN",
+                width: 500,
+                children: [
+                  {
+                    id: "2:118",
+                    name: "Item 2 Label",
+                    type: "TEXT",
+                    characters: "Ribbed Merino Crewneck (Oatmeal, M) \xD7 1",
+                    fontName: { family: "Inter", style: "Medium" },
+                    fontSize: 14,
+                    fontWeight: 500,
+                    lineHeight: { unit: "PIXELS", value: 20 },
+                    fills: [{ type: "SOLID", color: rgb("#111827") }]
+                  },
+                  {
+                    id: "2:119",
+                    name: "Item 2 Price",
+                    type: "TEXT",
+                    characters: "$118.00",
+                    fontName: { family: "JetBrains Mono", style: "Regular" },
+                    fontSize: 14,
+                    fontWeight: 400,
+                    lineHeight: { unit: "PIXELS", value: 20 },
+                    textAlignHorizontal: "RIGHT",
+                    fills: [{ type: "SOLID", color: rgb("#111827") }]
+                  }
+                ]
+              },
+              {
+                id: "2:120",
+                name: "Items Divider",
+                type: "RECTANGLE",
+                width: 500,
+                height: 1,
+                fills: [{ type: "SOLID", color: rgb("#E5E7EB") }]
+              },
+              {
+                id: "2:121",
+                name: "Total Row",
+                type: "FRAME",
+                layoutMode: "HORIZONTAL",
+                primaryAxisAlignItems: "SPACE_BETWEEN",
+                width: 500,
+                children: [
+                  {
+                    id: "2:122",
+                    name: "Total Label",
+                    type: "TEXT",
+                    characters: "Total Paid (Free Express Shipping)",
+                    fontName: { family: "Inter", style: "Bold" },
+                    fontSize: 15,
+                    fontWeight: 700,
+                    lineHeight: { unit: "PIXELS", value: 22 },
+                    fills: [{ type: "SOLID", color: rgb("#111827") }]
+                  },
+                  {
+                    id: "2:123",
+                    name: "Total Value",
+                    type: "TEXT",
+                    characters: "$266.00",
+                    fontName: { family: "JetBrains Mono", style: "Bold" },
+                    fontSize: 16,
+                    fontWeight: 700,
+                    lineHeight: { unit: "PIXELS", value: 22 },
+                    textAlignHorizontal: "RIGHT",
+                    fills: [{ type: "SOLID", color: rgb("#111827") }]
+                  }
+                ]
+              }
+            ]
+          },
+          // Track Order CTA Button (standalone RECTANGLE CTA supported too!)
+          {
+            id: "2:124",
+            name: "Track Order CTA",
+            type: "RECTANGLE",
+            role: "button",
+            width: 240,
+            height: 46,
+            cornerRadius: 8,
+            fills: [{ type: "SOLID", color: rgb("#111827") }],
+            buttonLabel: "Track Your Order",
+            buttonTextColor: "#FFFFFF",
+            fontFamily: "Inter",
+            fontSize: 15,
+            fontWeight: 600,
+            hyperlink: { type: "URL", value: "https://nordkraft.example.com/orders/LM-84920" }
+          }
+        ]
+      },
+      // Receipt Footer
+      {
+        id: "2:125",
+        name: "Receipt Footer",
+        type: "FRAME",
+        layoutMode: "VERTICAL",
+        width: 600,
+        itemSpacing: 6,
+        paddingTop: 16,
+        paddingRight: 32,
+        paddingBottom: 28,
+        paddingLeft: 32,
+        fills: [{ type: "SOLID", color: rgb("#F9FAFB") }],
+        children: [
+          {
+            id: "2:126",
+            name: "Support Note",
+            type: "TEXT",
+            characters: "Questions about your receipt? Reply to support@nordkraft.example.com or update notification settings.",
+            fontName: { family: "Inter", style: "Regular" },
+            fontSize: 12,
+            fontWeight: 400,
+            lineHeight: { unit: "PIXELS", value: 18 },
+            fills: [{ type: "SOLID", color: rgb("#374151") }],
+            styledTextSegments: [
+              { characters: "Questions about your receipt? Reply to " },
+              {
+                characters: "support@nordkraft.example.com",
+                textDecoration: "UNDERLINE",
+                hyperlink: { type: "URL", value: "mailto:support@nordkraft.example.com" }
+              },
+              { characters: " or update " },
+              {
+                characters: "notification settings",
+                textDecoration: "UNDERLINE",
+                hyperlink: { type: "URL", value: "https://nordkraft.example.com/account/notifications" }
+              },
+              { characters: "." }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+  function createHighRiskBrokenFixture() {
+    const repeatedCatalogSections = [];
+    for (let i = 1; i <= 34; i++) {
+      repeatedCatalogSections.push({
+        id: `3:row-${i}`,
+        name: `Bloated Catalog Row #${i}`,
+        type: "FRAME",
+        layoutMode: "HORIZONTAL",
+        width: 720,
+        itemSpacing: 12,
+        paddingTop: 12,
+        paddingRight: 20,
+        paddingBottom: 12,
+        paddingLeft: 20,
+        fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+        children: [
+          {
+            id: `3:row-${i}-left`,
+            name: `Catalog Item ${i}A`,
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            layoutSizingHorizontal: "FILL",
+            itemSpacing: 6,
+            children: [
+              {
+                id: `3:row-${i}-title-a`,
+                name: `Catalog Title ${i}A`,
+                type: "TEXT",
+                characters: `Limited Warehouse Clearance Bundle #${i}A \u2014 Heavyweight Cotton Apparel & Accessories Collection`,
+                fontName: { family: "Poppins", style: "Bold" },
+                fontSize: 15,
+                fontWeight: 700,
+                lineHeight: { unit: "PIXELS", value: 21 },
+                fills: [{ type: "SOLID", color: rgb("#111827") }]
+              },
+              {
+                id: `3:row-${i}-desc-a`,
+                name: `Catalog Desc ${i}A`,
+                type: "TEXT",
+                characters: "Detailed multi-paragraph merchandising description added across dozens of repeated Figma frames without compression, pushing raw HTML payload past Gmail 102KB clipping limits.",
+                fontName: { family: "Poppins", style: "Regular" },
+                fontSize: 13,
+                fontWeight: 400,
+                lineHeight: { unit: "PIXELS", value: 19 },
+                fills: [{ type: "SOLID", color: rgb("#374151") }]
+              }
+            ]
+          },
+          {
+            id: `3:row-${i}-right`,
+            name: `Catalog Item ${i}B`,
+            type: "FRAME",
+            layoutMode: "VERTICAL",
+            layoutSizingHorizontal: "FILL",
+            itemSpacing: 6,
+            children: [
+              {
+                id: `3:row-${i}-title-b`,
+                name: `Catalog Title ${i}B`,
+                type: "TEXT",
+                characters: `Seasonal Flash Offer #${i}B \u2014 Exclusive Weekend Member Pricing Valid While Stocks Last`,
+                fontName: { family: "Poppins", style: "Bold" },
+                fontSize: 15,
+                fontWeight: 700,
+                lineHeight: { unit: "PIXELS", value: 21 },
+                fills: [{ type: "SOLID", color: rgb("#111827") }]
+              },
+              {
+                id: `3:row-${i}-desc-b`,
+                name: `Catalog Desc ${i}B`,
+                type: "TEXT",
+                characters: "Includes extended warranty details, sizing notes, shipping disclaimers, and promotional sku references that inflate HTML markup beyond 102,400 UTF-8 bytes.",
+                fontName: { family: "Poppins", style: "Regular" },
+                fontSize: 13,
+                fontWeight: 400,
+                lineHeight: { unit: "PIXELS", value: 19 },
+                fills: [{ type: "SOLID", color: rgb("#374151") }]
+              }
+            ]
+          }
+        ]
+      });
+    }
+    return {
+      id: "3:100",
+      name: 'Flash Sale Mega Blast <script>alert("xss")<\/script>',
+      type: "FRAME",
+      layoutMode: "VERTICAL",
+      width: 720,
+      // Exceeds 640px hard ceiling
+      itemSpacing: 0,
+      fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+      preheader: "",
+      // Missing preheader!
+      darkModeSupport: false,
+      // Missing color-scheme meta!
+      emailCategory: "marketing",
+      // Missing unsubscribe link!
+      lang: "en",
+      children: [
+        {
+          id: "3:101",
+          name: "Broken Header Section",
+          type: "FRAME",
+          layoutMode: "VERTICAL",
+          width: 720,
+          itemSpacing: 12,
+          paddingTop: 20,
+          paddingRight: 24,
+          paddingBottom: 20,
+          paddingLeft: 24,
+          fills: [{ type: "SOLID", color: rgb("#FFFFFF") }],
+          children: [
+            // Dark transparent PNG logo missing alt text!
+            {
+              id: "3:102",
+              name: "Dark Brand Logo PNG",
+              type: "IMAGE",
+              width: 180,
+              height: 48,
+              imageSrc: "https://cdn.brokenstore.example.com/assets/logo-black-transparent.png",
+              altText: "",
+              // Missing alt!
+              isTransparentPng: true,
+              hasDarkForeground: true
+            },
+            // Hero banner missing alt text and insecure http:// src
+            {
+              id: "3:103",
+              name: "Unlabeled Hero Banner",
+              type: "IMAGE",
+              width: 672,
+              height: 260,
+              imageSrc: "http://cdn.brokenstore.example.com/banner-sale.jpg",
+              altText: ""
+              // Missing alt!
+            },
+            // XSS injection attempt + terrible light-mode WCAG contrast (#B8B8B8 on #FFFFFF = 1.99:1)
+            {
+              id: "3:104",
+              name: "Low Contrast Promo Copy",
+              type: "TEXT",
+              characters: 'Mega Sale! <img src=x onerror=alert(1)> & "special" {deal} <script>evil()<\/script>',
+              fontName: { family: "Poppins", style: "Regular" },
+              fontSize: 14,
+              fontWeight: 400,
+              lineHeight: { unit: "PIXELS", value: 20 },
+              fills: [{ type: "SOLID", color: rgb("#B8B8B8") }]
+              // WCAG FAIL!
+            },
+            // Dark saturated brand navy on white without dark mode meta -> fails dark-mode contrast
+            {
+              id: "3:105",
+              name: "Dark Navy Brand Note",
+              type: "TEXT",
+              characters: "VIP Early Access starts tonight at 8PM EST.",
+              fontName: { family: "Poppins", style: "Medium" },
+              fontSize: 14,
+              fontWeight: 500,
+              lineHeight: { unit: "PIXELS", value: 20 },
+              fills: [{ type: "SOLID", color: rgb("#1E2A5E") }]
+              // Fails simulated dark mode on #121212!
+            },
+            // Small 30px CTA button with malicious javascript: URL & XSS in label
+            {
+              id: "3:106",
+              name: "Tiny Unsafe CTA Button",
+              type: "FRAME",
+              role: "button",
+              layoutMode: "HORIZONTAL",
+              width: 180,
+              height: 30,
+              // < 40px mobile tap target warning
+              paddingTop: 5,
+              paddingRight: 14,
+              paddingBottom: 5,
+              paddingLeft: 14,
+              cornerRadius: 4,
+              fills: [{ type: "SOLID", color: rgb("#DC2626") }],
+              hyperlink: { type: "URL", value: 'javascript:alert("pwned")' },
+              children: [
+                {
+                  id: "3:107",
+                  name: "Unsafe CTA Label",
+                  type: "TEXT",
+                  characters: 'Claim Now "<b>50%</b>"',
+                  fontName: { family: "Poppins", style: "Bold" },
+                  fontSize: 13,
+                  fontWeight: 700,
+                  lineHeight: { unit: "PIXELS", value: 18 },
+                  fills: [{ type: "SOLID", color: rgb("#FFFFFF") }]
+                }
+              ]
+            }
+          ]
+        },
+        ...repeatedCatalogSections
+      ]
+    };
+  }
+  var HIGH_RISK_BROKEN_FIXTURE = createHighRiskBrokenFixture();
+  var SAMPLE_FIXTURES = [
+    {
+      id: "ecommerce-promo",
+      label: "E-Commerce Promo (2-Col)",
+      description: "Clean 600px Shopify/Klaviyo newsletter with 2-column Auto-Layout grid, VML buttons, dark mode & unsubscribe.",
+      node: ECOMMERCE_PROMO_FIXTURE
+    },
+    {
+      id: "order-receipt",
+      label: "Order Receipt (Transactional)",
+      description: "Transactional receipt with 2-column address boxes, itemized horizontal rows & Track Order VML CTA.",
+      node: ORDER_RECEIPT_FIXTURE
+    },
+    {
+      id: "high-risk-broken",
+      label: "High-Risk Broken (>102 KB)",
+      description: "Stress fixture triggering Gmail >102KB clipping, missing alt, WCAG light/dark failures, dark PNG & XSS neutralization.",
+      node: HIGH_RISK_BROKEN_FIXTURE
+    }
+  ];
+
+  // plugin/ui-app.ts
+  var state = {
+    activeSourceNodes: SAMPLE_FIXTURES[0].node,
+    sourceLabel: `Demo: ${SAMPLE_FIXTURES[0].label}`,
+    figmaSelectionNodes: [],
+    viewport: "desktop",
+    simulatedDarkMode: false,
+    activeTab: "lint",
+    lintFilter: "all",
+    espTarget: "klaviyo",
+    darkModeMetaOverride: void 0,
+    minifyHtml: false,
+    preheaderOverride: void 0,
+    lastResult: null
+  };
+  function byId(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error(`Missing required UI element #${id}`);
+    return el;
+  }
+  function showToast(message) {
+    const toast = byId("toast");
+    toast.textContent = message;
+    toast.classList.add("visible");
+    window.setTimeout(() => {
+      toast.classList.remove("visible");
+    }, 2e3);
+  }
+  function copyTextSafe(text, label) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(`Copied ${label} to clipboard`),
+        () => fallbackCopy(text, label)
+      );
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+  function fallbackCopy(text, label) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast(`Copied ${label} to clipboard`);
+    } catch {
+      showToast(`Select and copy ${label} manually`);
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${filename}`);
+  }
+  function buildPreviewHtml(rawHtml, simulatedDarkMode) {
+    if (!simulatedDarkMode) return rawHtml;
+    const simStyle = [
+      '<style id="lm-preview-dark-sim">',
+      "  html, body, .lm-body-bg { background-color: #0F1115 !important; color: #E8EAED !important; }",
+      '  .lm-surface, table[bgcolor="#FFFFFF"], table[bgcolor="#ffffff"], table[bgcolor="#F9FAFB"], table[bgcolor="#f9fafb"] { background-color: #1A1D24 !important; }',
+      '  td[style*="background-color:#FFFFFF"], td[style*="background-color:#F9FAFB"] { background-color: #1A1D24 !important; }',
+      "  p, h1, h2, h3, span, td { color: #E8EAED !important; }",
+      '  a[style*="background-color"] { color: #FFFFFF !important; }',
+      "</style>"
+    ].join("\n");
+    const closeHead = rawHtml.indexOf("</head>");
+    if (closeHead !== -1) {
+      return rawHtml.slice(0, closeHead) + simStyle + rawHtml.slice(closeHead);
+    }
+    return simStyle + rawHtml;
+  }
+  function renderLintIssues(issues) {
+    const list = byId("lint-list");
+    const filtered = state.lintFilter === "all" ? issues : issues.filter((item) => item.severity === state.lintFilter);
+    const nodes = [];
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "lint-card pass";
+      const title = document.createElement("div");
+      title.className = "lint-title";
+      title.textContent = "No items match the current filter.";
+      empty.appendChild(title);
+      nodes.push(empty);
+    } else {
+      for (const item of filtered) {
+        const card = document.createElement("article");
+        card.className = `lint-card ${item.severity}`;
+        const head = document.createElement("div");
+        head.className = "lint-card-head";
+        const title = document.createElement("span");
+        title.className = "lint-title";
+        title.textContent = item.title;
+        const rule = document.createElement("span");
+        rule.className = "lint-rule";
+        rule.textContent = item.nodeName ? `${item.ruleId} \xB7 ${item.nodeName}` : item.ruleId;
+        head.appendChild(title);
+        head.appendChild(rule);
+        const msg = document.createElement("p");
+        msg.className = "lint-msg";
+        msg.textContent = item.message;
+        card.appendChild(head);
+        card.appendChild(msg);
+        if (item.severity !== "pass" && item.remediation) {
+          const fix = document.createElement("p");
+          fix.className = "lint-fix";
+          fix.textContent = `Fix: ${item.remediation}`;
+          card.appendChild(fix);
+        }
+        nodes.push(card);
+      }
+    }
+    list.replaceChildren(...nodes);
+  }
+  function renderAll() {
+    const result = compileFigmaToEmail(state.activeSourceNodes, {
+      darkModeSupport: state.darkModeMetaOverride,
+      minifyHtml: state.minifyHtml,
+      preheader: state.preheaderOverride
+    });
+    state.lastResult = result;
+    const shell = byId("preview-shell");
+    shell.classList.toggle("mobile", state.viewport === "mobile");
+    shell.classList.toggle("dark-shell", state.simulatedDarkMode);
+    const iframe = byId("preview-frame");
+    iframe.srcdoc = buildPreviewHtml(result.html, state.simulatedDarkMode);
+    const badge = byId("score-badge");
+    badge.classList.remove("warn", "danger");
+    if (result.lint.score < 60) badge.classList.add("danger");
+    else if (result.lint.score < 85) badge.classList.add("warn");
+    byId("score-num").textContent = String(result.lint.score);
+    byId("score-grade").textContent = `Grade ${result.lint.grade}`;
+    const bytes = result.htmlBytes;
+    const pct = Math.min(100, Math.round(bytes / GMAIL_CLIPPING_BYTES * 100));
+    byId("byte-label").textContent = `${formatKilobytes(bytes)} (${bytes.toLocaleString("en-US")} B) / 100.00 KB`;
+    const fill = byId("byte-fill");
+    fill.style.width = `${pct}%`;
+    fill.classList.remove("warn", "danger");
+    if (bytes >= GMAIL_CLIPPING_BYTES) fill.classList.add("danger");
+    else if (bytes >= GMAIL_WARNING_BYTES) fill.classList.add("warn");
+    const chipsWrap = byId("stat-chips");
+    const chipSpecs = [
+      { label: `${result.lint.summary.errors} Errors`, cls: result.lint.summary.errors > 0 ? "error" : "pass" },
+      { label: `${result.lint.summary.warnings} Warnings`, cls: result.lint.summary.warnings > 0 ? "warning" : "pass" },
+      { label: `${result.lint.summary.passes} Passed`, cls: "pass" },
+      { label: `${result.ir.widthPx}px Canvas`, cls: "" },
+      { label: `${result.ir.stats.buttonsCount} VML CTAs`, cls: "" }
+    ];
+    chipsWrap.replaceChildren(
+      ...chipSpecs.map((spec) => {
+        const el = document.createElement("span");
+        el.className = spec.cls ? `chip ${spec.cls}` : "chip";
+        el.textContent = spec.label;
+        return el;
+      })
+    );
+    byId("source-status").textContent = state.sourceLabel;
+    renderLintIssues(result.lint.issues);
+    byId("code-html").textContent = result.html;
+    byId("html-meta").textContent = `Outlook MSO/VML HTML \xB7 ${formatKilobytes(result.htmlBytes)}`;
+    byId("code-mjml").textContent = result.mjml;
+    byId("mjml-meta").textContent = `MJML 4 \xB7 ${result.mjml.length.toLocaleString("en-US")} chars`;
+    byId("code-tsx").textContent = result.reactEmailTsx;
+    byId("tsx-meta").textContent = `React Email TSX \xB7 ${result.reactEmailTsx.length.toLocaleString("en-US")} chars`;
+    const esp = buildEspExportPayload(result, state.espTarget);
+    byId("code-esp").textContent = esp.payload;
+  }
+  function populateSourceSelect() {
+    const select = byId("sample-select");
+    const options = [];
+    if (state.figmaSelectionNodes.length > 0) {
+      const opt = document.createElement("option");
+      opt.value = "__figma_selection__";
+      opt.textContent = `Figma Selection (${state.figmaSelectionNodes.length} node${state.figmaSelectionNodes.length > 1 ? "s" : ""})`;
+      options.push(opt);
+    }
+    for (const sample of SAMPLE_FIXTURES) {
+      const opt = document.createElement("option");
+      opt.value = sample.id;
+      opt.textContent = `Demo: ${sample.label}`;
+      options.push(opt);
+    }
+    select.replaceChildren(...options);
+  }
+  function syncSettingsControlsToSource(node) {
+    const first = Array.isArray(node) ? node[0] : node;
+    const darkCheckbox = byId("opt-dark-meta");
+    const preheaderInput = byId("opt-preheader");
+    darkCheckbox.checked = first?.darkModeSupport !== false;
+    preheaderInput.value = first?.preheader ?? "";
+    state.darkModeMetaOverride = void 0;
+    state.preheaderOverride = void 0;
+  }
+  function init() {
+    populateSourceSelect();
+    syncSettingsControlsToSource(state.activeSourceNodes);
+    const sampleSelect = byId("sample-select");
+    sampleSelect.addEventListener("change", () => {
+      const val = sampleSelect.value;
+      if (val === "__figma_selection__" && state.figmaSelectionNodes.length > 0) {
+        state.activeSourceNodes = state.figmaSelectionNodes;
+        state.sourceLabel = `Figma Selection (${state.figmaSelectionNodes.length})`;
+      } else {
+        const found = SAMPLE_FIXTURES.find((s) => s.id === val) ?? SAMPLE_FIXTURES[0];
+        state.activeSourceNodes = found.node;
+        state.sourceLabel = `Demo: ${found.label}`;
+      }
+      syncSettingsControlsToSource(state.activeSourceNodes);
+      renderAll();
+    });
+    byId("btn-refresh-figma").addEventListener("click", () => {
+      window.parent.postMessage({ pluginMessage: { type: "refresh-selection" } }, "*");
+      showToast("Requested Figma selection sync");
+    });
+    const btnDesktop = byId("btn-desktop");
+    const btnMobile = byId("btn-mobile");
+    btnDesktop.addEventListener("click", () => {
+      state.viewport = "desktop";
+      btnDesktop.classList.add("active");
+      btnMobile.classList.remove("active");
+      renderAll();
+    });
+    btnMobile.addEventListener("click", () => {
+      state.viewport = "mobile";
+      btnMobile.classList.add("active");
+      btnDesktop.classList.remove("active");
+      renderAll();
+    });
+    const btnDark = byId("btn-dark-toggle");
+    btnDark.addEventListener("click", () => {
+      state.simulatedDarkMode = !state.simulatedDarkMode;
+      btnDark.classList.toggle("active", state.simulatedDarkMode);
+      btnDark.textContent = state.simulatedDarkMode ? "Simulated Dark Mode: ON" : "Simulated Dark Mode: OFF";
+      renderAll();
+    });
+    byId("opt-dark-meta").addEventListener("change", (ev) => {
+      state.darkModeMetaOverride = ev.target.checked;
+      renderAll();
+    });
+    byId("opt-minify").addEventListener("change", (ev) => {
+      state.minifyHtml = ev.target.checked;
+      renderAll();
+    });
+    byId("opt-preheader").addEventListener("input", (ev) => {
+      state.preheaderOverride = ev.target.value;
+      renderAll();
+    });
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetTab = btn.dataset.tab;
+        if (!targetTab) return;
+        state.activeTab = targetTab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        byId(`panel-${targetTab}`).classList.add("active");
+      });
+    });
+    document.querySelectorAll("#lint-filter-group button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const f = btn.dataset.filter;
+        if (!f) return;
+        state.lintFilter = f;
+        document.querySelectorAll("#lint-filter-group button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (state.lastResult) renderLintIssues(state.lastResult.lint.issues);
+      });
+    });
+    byId("copy-html").addEventListener("click", () => {
+      if (state.lastResult) copyTextSafe(state.lastResult.html, "Outlook-safe HTML");
+    });
+    byId("dl-html").addEventListener("click", () => {
+      if (state.lastResult) downloadFile("layoutmail-email.html", state.lastResult.html, "text/html");
+    });
+    byId("copy-mjml").addEventListener("click", () => {
+      if (state.lastResult) copyTextSafe(state.lastResult.mjml, "MJML");
+    });
+    byId("dl-mjml").addEventListener("click", () => {
+      if (state.lastResult) downloadFile("layoutmail-email.mjml", state.lastResult.mjml, "application/xml");
+    });
+    byId("copy-tsx").addEventListener("click", () => {
+      if (state.lastResult) copyTextSafe(state.lastResult.reactEmailTsx, "React Email TSX");
+    });
+    byId("dl-tsx").addEventListener("click", () => {
+      if (state.lastResult) downloadFile("LayoutMailEmail.tsx", state.lastResult.reactEmailTsx, "text/plain");
+    });
+    byId("esp-select").addEventListener("change", (ev) => {
+      state.espTarget = ev.target.value;
+      renderAll();
+    });
+    byId("copy-esp").addEventListener("click", () => {
+      if (!state.lastResult) return;
+      const esp = buildEspExportPayload(state.lastResult, state.espTarget);
+      copyTextSafe(esp.payload, `${esp.provider.toUpperCase()} payload`);
+    });
+    byId("dl-esp").addEventListener("click", () => {
+      if (!state.lastResult) return;
+      const esp = buildEspExportPayload(state.lastResult, state.espTarget);
+      downloadFile(esp.filename, esp.payload, esp.mimeType);
+    });
+    window.addEventListener("message", (event) => {
+      const msg = event.data?.pluginMessage;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "selection-ast" && Array.isArray(msg.nodes)) {
+        state.figmaSelectionNodes = msg.nodes;
+        populateSourceSelect();
+        if (state.figmaSelectionNodes.length > 0) {
+          state.activeSourceNodes = state.figmaSelectionNodes;
+          state.sourceLabel = `Figma: ${msg.pageName ?? "Page"} (${state.figmaSelectionNodes.length})`;
+          sampleSelect.value = "__figma_selection__";
+          syncSettingsControlsToSource(state.activeSourceNodes);
+          renderAll();
+        }
+      }
+    });
+    renderAll();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

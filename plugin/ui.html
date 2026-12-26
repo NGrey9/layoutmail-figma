@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LayoutMail — Native Auto-Layout to Email Compiler</title>
+  <style>/* __LAYOUTMAIL_UI_CSS__ */</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">LM</span>
+        <span>LayoutMail</span>
+        <span class="offline-pill">100% Offline Core</span>
+      </div>
+      <div class="topbar-controls">
+        <select id="sample-select" aria-label="Select Figma Source or Demo Fixture"></select>
+        <button id="btn-refresh-figma" type="button">Sync Selection</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane pane-left" aria-label="Live Email Preview">
+        <div class="pane-toolbar">
+          <div class="btn-group" role="group" aria-label="Viewport Mode">
+            <button id="btn-desktop" class="active" type="button">Desktop 600px</button>
+            <button id="btn-mobile" type="button">Mobile 375px</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="Theme Simulation">
+            <button id="btn-dark-toggle" type="button">Simulated Dark Mode: OFF</button>
+          </div>
+        </div>
+        <div class="preview-stage">
+          <div id="preview-shell" class="preview-frame-shell">
+            <iframe id="preview-frame" sandbox="" title="LayoutMail Live Email Preview"></iframe>
+          </div>
+        </div>
+        <div class="settings-bar">
+          <label class="checkbox-label">
+            <input id="opt-dark-meta" type="checkbox" checked />
+            Dark Mode Meta
+          </label>
+          <label class="checkbox-label">
+            <input id="opt-minify" type="checkbox" />
+            Minify HTML
+          </label>
+          <input id="opt-preheader" type="text" placeholder="Preheader text (40-110 chars)..." aria-label="Preheader text" style="flex:1;min-width:160px;" />
+        </div>
+      </section>
+
+      <section class="pane pane-right" aria-label="Pre-Flight Linter and Code Export">
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="lint" role="tab" type="button">Pre-Flight Lint</button>
+          <button class="tab-btn" data-tab="html" role="tab" type="button">HTML (MSO/VML)</button>
+          <button class="tab-btn" data-tab="mjml" role="tab" type="button">MJML</button>
+          <button class="tab-btn" data-tab="tsx" role="tab" type="button">React Email</button>
+          <button class="tab-btn" data-tab="esp" role="tab" type="button">ESP Payload</button>
+        </div>
+
+        <div id="panel-lint" class="tab-panel active">
+          <div class="score-header">
+            <div id="score-badge" class="score-badge">
+              <span id="score-num" class="score-num">--</span>
+              <span id="score-grade" class="score-grade">Grade -</span>
+            </div>
+            <div>
+              <div class="meter-row">
+                <strong>Gmail 102 KB Clipping Guard</strong>
+                <span id="byte-label">0.00 KB / 100.00 KB</span>
+              </div>
+              <div class="meter-track">
+                <div id="byte-fill" class="meter-fill" style="width:0%"></div>
+              </div>
+              <div id="stat-chips" class="stat-chips"></div>
+            </div>
+          </div>
+          <div class="pane-toolbar">
+            <div class="btn-group" id="lint-filter-group">
+              <button type="button" class="active" data-filter="all">All</button>
+              <button type="button" data-filter="error">Errors</button>
+              <button type="button" data-filter="warning">Warnings</button>
+              <button type="button" data-filter="pass">Passed</button>
+            </div>
+            <span id="source-status" class="code-meta">Source: Demo Fixture</span>
+          </div>
+          <div id="lint-list" class="lint-list"></div>
+        </div>
+
+        <div id="panel-html" class="tab-panel">
+          <div class="code-toolbar">
+            <span id="html-meta" class="code-meta">Outlook MSO/VML HTML</span>
+            <div class="btn-group">
+              <button id="copy-html" class="primary" type="button">Copy HTML</button>
+              <button id="dl-html" type="button">Download .html</button>
+            </div>
+          </div>
+          <pre id="code-html" class="code-output"></pre>
+        </div>
+
+        <div id="panel-mjml" class="tab-panel">
+          <div class="code-toolbar">
+            <span id="mjml-meta" class="code-meta">MJML 4 Source</span>
+            <div class="btn-group">
+              <button id="copy-mjml" class="primary" type="button">Copy MJML</button>
+              <button id="dl-mjml" type="button">Download .mjml</button>
+            </div>
+          </div>
+          <pre id="code-mjml" class="code-output"></pre>
+        </div>
+
+        <div id="panel-tsx" class="tab-panel">
+          <div class="code-toolbar">
+            <span id="tsx-meta" class="code-meta">@react-email/components TSX</span>
+            <div class="btn-group">
+              <button id="copy-tsx" class="primary" type="button">Copy TSX</button>
+              <button id="dl-tsx" type="button">Download .tsx</button>
+            </div>
+          </div>
+          <pre id="code-tsx" class="code-output"></pre>
+        </div>
+
+        <div id="panel-esp" class="tab-panel">
+          <div class="code-toolbar">
+            <select id="esp-select" aria-label="ESP Provider">
+              <option value="klaviyo">Klaviyo Templates API JSON</option>
+              <option value="mailchimp">Mailchimp Templates API JSON</option>
+              <option value="resend">Resend React Email TSX</option>
+              <option value="brevo">Brevo SMTP Template JSON</option>
+            </select>
+            <div class="btn-group">
+              <button id="copy-esp" class="primary" type="button">Copy Payload</button>
+              <button id="dl-esp" type="button">Download</button>
+            </div>
+          </div>
+          <pre id="code-esp" class="code-output"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>/* __LAYOUTMAIL_UI_JS__ */</script>
+</body>
+</html>

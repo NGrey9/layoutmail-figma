@@ -1,0 +1,61 @@
+{
+  "name": "layoutmail-figma",
+  "version": "1.0.0",
+  "description": "LayoutMail — Native Figma Auto-Layout to Outlook MSO/VML-Safe Responsive HTML, MJML & React Email Plugin with Pre-Flight Gmail 102KB & Dark-Mode Linter",
+  "type": "module",
+  "license": "MIT",
+  "author": "Nguyen Thanh Nhan <nguyennhanqng123@gmail.com> (https://ngrey9.github.io/veristack-studio/)",
+  "homepage": "https://ngrey9.github.io/layoutmail-figma/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NGrey9/layoutmail-figma.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NGrey9/layoutmail-figma/issues"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./compiler": {
+      "types": "./dist/compiler/index.d.ts",
+      "import": "./dist/compiler/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.plugin.json --noEmit",
+    "build:lib": "tsc -p tsconfig.build.json",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "build": "npm run build:lib && npm run build:plugin",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify:repo": "node --test scripts/verify-repo.mjs",
+    "demo": "node dist/cli.js",
+    "preview": "node scripts/preview-server.mjs"
+  },
+  "keywords": [
+    "figma-plugin",
+    "auto-layout",
+    "email-compiler",
+    "outlook-vml",
+    "mjml",
+    "react-email",
+    "gmail-clipping",
+    "dark-mode-email",
+    "klaviyo",
+    "email-linter"
+  ],
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.109.0",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}

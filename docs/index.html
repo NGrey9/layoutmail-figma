@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LayoutMail — Native Figma Auto-Layout to Outlook-Safe HTML, MJML &amp; React Email</title>
+  <meta name="description" content="Open-source MIT Figma Community Plugin ($0) compiling Native Figma Auto-Layout directly into Outlook MSO/VML-safe HTML, MJML 4, and React Email TSX with built-in Gmail 102 KB &amp; Dark Mode Pre-Flight Linting.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">LM</span>
+        <span>
+          LayoutMail
+          <span class="brand-sub">Figma Auto-Layout Email Compiler · MIT</span>
+        </span>
+      </a>
+
+      <button class="nav-toggle" type="button" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav">
+        Menu
+      </button>
+
+      <nav aria-label="Primary Navigation">
+        <ul class="nav-links" id="primary-nav">
+          <li><a href="#features">Features</a></li>
+          <li><a href="#compare">Compare</a></li>
+          <li><a href="#quickstart">Figma Import</a></li>
+          <li><a href="#pricing">Plans</a></li>
+          <li><a href="./privacy.html">Privacy</a></li>
+          <li><a href="./terms.html">Terms</a></li>
+          <li><a class="btn btn-primary btn-sm" href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">GitHub (MIT)</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            Figma Community Plugin ($0) · MIT Open Source · Offline Core (allowedDomains: none)
+          </span>
+          <h1>Native Figma Auto-Layout to Outlook-Safe HTML, MJML &amp; React Email.</h1>
+          <p class="hero-lead">
+            Stop rebuilding client emails inside proprietary plugin block kits — and stop paying steep per-seat plugin
+            taxes. <strong>LayoutMail</strong> deterministically compiles your existing Figma Auto-Layout frames into
+            Outlook MSO/VML HTML, MJML 4, and typed React Email TSX with a built-in Gmail 102 KB &amp; Dark Mode
+            Pre-Flight Linter.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">Get Plugin Bundle on GitHub</a>
+            <a class="btn" href="#quickstart">Import in Figma Desktop</a>
+            <a class="btn" href="https://ngrey9.github.io/veristack-studio/#contact" target="_blank" rel="noopener noreferrer">Agency &amp; Pro Licensing</a>
+          </div>
+          <div class="trust-row">
+            <span>Zero network access inside Figma</span>
+            <span>Outlook VML &lt;v:roundrect&gt; CTAs</span>
+            <span>Maintained by Nguyen Thanh Nhan (VeriStack Studio)</span>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="LayoutMail compiler outputs and guards">
+          <div class="hero-panel-header">
+            <span>DETERMINISTIC EMAIL IR PIPELINE</span>
+            <span>OFFLINE CORE</span>
+          </div>
+          <ul class="spec-list">
+            <li class="spec-item">
+              <div>
+                <strong>3 Production Code Targets</strong>
+                <small>Inline-CSS HTML (MSO/VML), MJML 4, and typed <code>@react-email/components</code> TSX.</small>
+              </div>
+              <span class="pill pill-teal">Multi-Target</span>
+            </li>
+            <li class="spec-item">
+              <div>
+                <strong>Gmail 102 KB &amp; WCAG Dark Mode Linter</strong>
+                <small>Exact UTF-8 byte counter (102,400 B), Light/Dark WCAG 2.1 contrast &amp; dark PNG logo checks.</small>
+              </div>
+              <span class="pill pill-amber">Pre-Flight</span>
+            </li>
+            <li class="spec-item">
+              <div>
+                <strong>Zero-Network Figma Sandbox</strong>
+                <small><code>networkAccess.allowedDomains: ["none"]</code>, zero external CDN, sandboxed iframe preview.</small>
+              </div>
+              <span class="pill pill-blue">Local-First</span>
+            </li>
+          </ul>
+          <p class="panel-footnote">
+            Independent open-source Figma plugin — not affiliated with or endorsed by Figma, Inc.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="metrics-strip" aria-label="Technical specifications">
+      <div class="container metrics-grid">
+        <div class="metric-card">
+          <div class="metric-value">0 Network Calls</div>
+          <div class="metric-label">Strict <code>allowedDomains: ["none"]</code> manifest — client designs never leave Figma</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">102,400 B Guard</div>
+          <div class="metric-label">Exact UTF-8 HTML byte measurement warns at 90 KB &amp; flags Gmail clipping above 102 KB</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">4 ESP Payloads</div>
+          <div class="metric-label">Ready-to-import JSON &amp; TSX exports for Klaviyo, Mailchimp, Resend, and Brevo</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-value">MIT License</div>
+          <div class="metric-label">Pre-built <code>dist/plugin/</code> bundle + TypeScript compiler verified by CI</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Engineered for Email Deliverability</span>
+          <h2>Built for Shopify, Klaviyo &amp; SaaS Lifecycle Teams</h2>
+          <p>
+            Deterministic AST-to-IR compilation guarantees zero AI hallucination, strict XSS escaping, and reliable
+            Outlook Desktop rendering.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="pill pill-teal">Auto-Layout</span>
+            <h3>1. Native Auto-Layout First</h3>
+            <p>
+              Reads standard Figma <code>FRAME</code> Auto-Layout (<code>HORIZONTAL</code> / <code>VERTICAL</code>,
+              padding, <code>itemSpacing</code>, fills, borders, typography, links) directly. Zero proprietary
+              drag-and-drop component lock-in.
+            </p>
+          </article>
+          <article class="card">
+            <span class="pill pill-blue">MSO / VML</span>
+            <h3>2. Outlook MSO &amp; VML Bulletproof</h3>
+            <p>
+              Generates nested <code>role="presentation"</code> tables, responsive hybrid fluid +
+              <code>&lt;!--[if mso]&gt;</code> ghost columns, VML <code>&lt;v:roundrect&gt;</code> rounded CTA
+              buttons, <code>mso-line-height-rule: exactly</code>, and web-safe font stacks.
+            </p>
+          </article>
+          <article class="card">
+            <span class="pill pill-teal">HTML / MJML / TSX</span>
+            <h3>3. Three Production Targets at Once</h3>
+            <p>
+              Export from the same normalized IR to inline-CSS HTML, clean MJML 4, or typed React Email TSX
+              (<code>@react-email/components</code>) ready for Resend, Klaviyo, Mailchimp, and Brevo.
+            </p>
+          </article>
+          <article class="card">
+            <span class="pill pill-amber">102 KB Guard</span>
+            <h3>4. Gmail 102 KB Clipping Guard</h3>
+            <p>
+              Measures exact UTF-8 byte length before export, warns at 90 KB, and flags clipped campaigns above
+              102,400 bytes so tracking pixels and unsubscribe links stay intact.
+            </p>
+          </article>
+          <article class="card">
+            <span class="pill pill-amber">WCAG 2.1</span>
+            <h3>5. Dark Mode &amp; Contrast Audit</h3>
+            <p>
+              Checks <code>color-scheme</code> meta tags, computes WCAG 2.1 contrast ratios in Light and Simulated Dark
+              Mode, and warns on dark transparent PNG logos that vanish on inverted surfaces.
+            </p>
+          </article>
+          <article class="card">
+            <span class="pill pill-blue">Offline Manifest</span>
+            <h3>6. Privacy-First Offline Core</h3>
+            <p>
+              Operates with Figma&rsquo;s strictest <code>networkAccess: { allowedDomains: ["none"] }</code> manifest
+              and zero external CDNs — your client campaigns stay strictly on your machine.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Workflow &amp; Cost Comparison</span>
+          <h2>Flat Agency Pricing vs. Per-Seat Plugin Tax</h2>
+          <p>
+            Compile directly from native Auto-Layout frames without per-seat fees scaling linearly with your design team.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="highlight-col">LayoutMail</th>
+                <th>Legacy Block-Kit Plugins</th>
+                <th>Manual Hand-Coding</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Compile Native Figma Auto-Layout</td>
+                <td class="highlight-col">Yes — zero component lock-in</td>
+                <td>Requires rebuilding inside custom blocks</td>
+                <td>Manual rebuild in HTML tables</td>
+              </tr>
+              <tr>
+                <td>Output Targets</td>
+                <td class="highlight-col">Outlook MSO/VML HTML + MJML + React Email TSX</td>
+                <td>HTML / MJML (limited React Email)</td>
+                <td>1 format at a time</td>
+              </tr>
+              <tr>
+                <td>Built-In Gmail 102 KB &amp; Dark Mode Linter</td>
+                <td class="highlight-col">Included Free (Unlimited)</td>
+                <td>Basic preview only</td>
+                <td>Requires separate paid QA tool</td>
+              </tr>
+              <tr>
+                <td>Solo Designer Price</td>
+                <td class="highlight-col">$0 MIT core · $15/mo ($99/yr) Solo Pro</td>
+                <td>Per-user monthly subscription</td>
+                <td>2&ndash;4 hrs engineering time / email</td>
+              </tr>
+              <tr>
+                <td>5-Designer Agency Cost</td>
+                <td class="highlight-col">$39/mo flat (Unlimited Seats)</td>
+                <td>5&times; per-seat fees</td>
+                <td>Recurring engineering bottleneck</td>
+              </tr>
+              <tr>
+                <td>Offline Security (Zero Telemetry Core)</td>
+                <td class="highlight-col">allowedDomains: ["none"]</td>
+                <td>Cloud-connected</td>
+                <td>Local</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Figma Desktop &amp; CLI Quickstart</span>
+          <h2>Import <code>dist/plugin/manifest.json</code> or Run the Compiler Locally</h2>
+          <p>
+            The pre-built offline plugin bundle lives in <code>dist/plugin/</code> and can be loaded directly into Figma
+            Desktop or tested in your browser via the local preview server.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <article class="code-card">
+            <div class="code-card-head">
+              <span class="code-card-title">Build, Test &amp; Preview Locally (Node.js &gt;= 24)</span>
+              <button class="copy-btn" type="button" data-copy-target="cmd-build" data-label="Copy">Copy</button>
+            </div>
+            <pre><code id="cmd-build">git clone https://github.com/NGrey9/layoutmail-figma.git
+cd layoutmail-figma
+npm ci
+npm run typecheck
+npm run build
+npm test
+npm run verify:repo
+npm run preview</code></pre>
+            <p class="panel-footnote">
+              Opens the local sandbox UI at <code>http://127.0.0.1:4173/plugin</code> with 3 built-in Auto-Layout fixtures.
+            </p>
+          </article>
+
+          <article class="code-card">
+            <div class="code-card-head">
+              <span class="code-card-title">Load Directly in Figma Desktop</span>
+              <button class="copy-btn" type="button" data-copy-target="cmd-figma" data-label="Copy">Copy</button>
+            </div>
+            <pre><code id="cmd-figma">1. Open Figma Desktop App
+2. Plugins -> Development -> Import plugin from manifest...
+3. Select: dist/plugin/manifest.json
+4. Select any Auto-Layout FRAME on canvas
+5. Run LayoutMail -> Inspect Lint Score -> Copy HTML / MJML / TSX</code></pre>
+            <p class="panel-footnote">
+              Manifest enforces <code>api: "1.0.0"</code>, <code>documentAccess: "dynamic-page"</code>, and <code>allowedDomains: ["none"]</code>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Open Source &amp; Commercial Plans</span>
+          <h2>MIT Open Core ($0) or Flat-Rate Pro &amp; Agency Licensing</h2>
+          <p>
+            Use the MIT open-source compiler and offline Figma plugin bundle today, or contact VeriStack Studio for
+            packaged Solo Pro and Agency Flat licensing (14-day refund guarantee on paid plans).
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="pill pill-teal">Available Now (MIT)</span>
+            <h3>Free Core</h3>
+            <div class="price-row">
+              <span class="price-amount">$0</span>
+              <span class="price-period">/ month</span>
+            </div>
+            <div class="price-alt">No credit card required · Open Source MIT</div>
+            <ul class="feature-list">
+              <li>100% offline Figma Community plugin bundle (<code>dist/plugin/</code>)</li>
+              <li>Unlimited Pre-Flight Linter &amp; Health Score audits</li>
+              <li>Desktop 600px, Mobile 375px &amp; Simulated Dark Mode preview</li>
+              <li>HTML (MSO/VML), MJML 4 &amp; React Email TSX compiler</li>
+            </ul>
+            <a class="btn" href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">Download from GitHub</a>
+          </article>
+
+          <article class="card featured">
+            <span class="pill pill-teal">Individual Designers</span>
+            <h3>Solo Pro</h3>
+            <div class="price-row">
+              <span class="price-amount">$15</span>
+              <span class="price-period">/ month</span>
+            </div>
+            <div class="price-alt">or $99/year (planned commercial tier)</div>
+            <ul class="feature-list">
+              <li>Unlimited HTML (Outlook MSO/VML), MJML &amp; React Email exports</li>
+              <li>1-click Klaviyo, Mailchimp, Resend &amp; Brevo export payloads</li>
+              <li>Custom preheader, minification &amp; dark-mode CSS presets</li>
+              <li>Direct email support &amp; 14-day refund guarantee</li>
+            </ul>
+            <a class="btn btn-primary" href="https://ngrey9.github.io/veristack-studio/#contact" target="_blank" rel="noopener noreferrer">Request Solo Pro Access</a>
+          </article>
+
+          <article class="card">
+            <span class="pill pill-amber">Unlimited Seats</span>
+            <h3>Agency Flat</h3>
+            <div class="price-row">
+              <span class="price-amount">$39</span>
+              <span class="price-period">/ month</span>
+            </div>
+            <div class="price-alt">or $299/year · Unlimited Seats &amp; Client Brands</div>
+            <ul class="feature-list">
+              <li>Unlimited designer seats — zero per-seat surcharge</li>
+              <li>Unlimited client Shopify, Klaviyo &amp; SaaS brands</li>
+              <li>Shared agency team license &amp; batch CLI workflows</li>
+              <li>Priority engineering support &amp; 14-day refund policy</li>
+            </ul>
+            <a class="btn" href="mailto:nguyennhanqng123@gmail.com?subject=LayoutMail%20Agency%20Flat%20Inquiry">Email VeriStack Studio</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>
+        &copy; 2026 Nguyen Thanh Nhan / <a href="https://ngrey9.github.io/veristack-studio/" target="_blank" rel="noopener noreferrer">VeriStack Studio</a> (NGrey9).
+        Independent MIT open-source plugin — not affiliated with Figma, Inc.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="./refund.html">Refund Policy</a>
+        <a href="mailto:nguyennhanqng123@gmail.com">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "LayoutMail — Native Auto-Layout to Email",
+  "id": "layoutmail-figma-community-core",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ],
+    "reasoning": "LayoutMail Core compiles Native Figma Auto-Layout frames to Outlook MSO/VML-safe HTML, MJML, and React Email 100% locally inside Figma with zero external network access or telemetry."
+  }
+}
