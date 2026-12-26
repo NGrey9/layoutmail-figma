@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LayoutMail — Native Figma Auto-Layout to Outlook-Safe HTML, MJML &amp; React Email</title>
-  <meta name="description" content="Open-source MIT Figma Community Plugin ($0) compiling Native Figma Auto-Layout directly into Outlook MSO/VML-safe HTML, MJML 4, and React Email TSX with built-in Gmail 102 KB &amp; Dark Mode Pre-Flight Linting.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none';">
+  <title>LayoutMail v1.1.0 — Interactive Responsive Email Compiler &amp; Client Matrix Workbench</title>
+  <meta name="description" content="Zero-install client-side v1.1.0 LayoutMail Responsive Email Compiler &amp; Client Matrix Workbench: compile Outlook MSO/VML-safe dark-mode HTML offline with Gmail 102 KB clipping guard, WCAG contrast audit, and XSS-safe exports.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="live-announcer" class="sr-only" aria-live="polite"></div>
 
   <header class="site-header">
     <div class="container nav-bar">
@@ -16,7 +19,7 @@
         <span class="brand-mark" aria-hidden="true">LM</span>
         <span>
           LayoutMail
-          <span class="brand-sub">Figma Auto-Layout Email Compiler · MIT</span>
+          <span class="brand-sub">v1.1.0 Email Compiler Workbench · MIT</span>
         </span>
       </a>
 
@@ -26,6 +29,7 @@
 
       <nav aria-label="Primary Navigation">
         <ul class="nav-links" id="primary-nav">
+          <li><a href="#workbench">Compiler Workbench</a></li>
           <li><a href="#features">Features</a></li>
           <li><a href="#compare">Compare</a></li>
           <li><a href="#quickstart">Figma Import</a></li>
@@ -44,22 +48,23 @@
         <div>
           <span class="eyebrow">
             <span class="status-dot" aria-hidden="true"></span>
-            Figma Community Plugin ($0) · MIT Open Source · Offline Core (allowedDomains: none)
+            v1.1.0 Interactive Compiler · Figma Plugin ($0) · MIT · Strict CSP
           </span>
           <h1>Native Figma Auto-Layout to Outlook-Safe HTML, MJML &amp; React Email.</h1>
           <p class="hero-lead">
             Stop rebuilding client emails inside proprietary plugin block kits — and stop paying steep per-seat plugin
-            taxes. <strong>LayoutMail</strong> deterministically compiles your existing Figma Auto-Layout frames into
-            Outlook MSO/VML HTML, MJML 4, and typed React Email TSX with a built-in Gmail 102 KB &amp; Dark Mode
-            Pre-Flight Linter.
+            taxes. <strong>LayoutMail</strong> deterministically compiles Figma Auto-Layout frames into
+            <strong>Outlook MSO/VML HTML</strong>, <strong>MJML 4</strong>, and <strong>React Email TSX</strong>.
+            Customize any of the 3 production email presets below to generate live Outlook-safe Table + VML + Dark-Mode
+            HTML, inspect the Client Compatibility Matrix, and download XSS-safe `.html` templates offline.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">Get Plugin Bundle on GitHub</a>
-            <a class="btn" href="#quickstart">Import in Figma Desktop</a>
+            <a class="btn btn-primary" href="#workbench">Launch Email Compiler Workbench</a>
+            <a class="btn" href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">Get Plugin on GitHub</a>
             <a class="btn" href="https://ngrey9.github.io/veristack-studio/#contact" target="_blank" rel="noopener noreferrer">Agency &amp; Pro Licensing</a>
           </div>
           <div class="trust-row">
-            <span>Zero network access inside Figma</span>
+            <span>100% Client-Side Compiler · 0 Network Calls</span>
             <span>Outlook VML &lt;v:roundrect&gt; CTAs</span>
             <span>Maintained by Nguyen Thanh Nhan (VeriStack Studio)</span>
           </div>
@@ -68,27 +73,27 @@
         <aside class="hero-panel" aria-label="LayoutMail compiler outputs and guards">
           <div class="hero-panel-header">
             <span>DETERMINISTIC EMAIL IR PIPELINE</span>
-            <span>OFFLINE CORE</span>
+            <span>V1.1.0 OFFLINE CORE</span>
           </div>
           <ul class="spec-list">
             <li class="spec-item">
               <div>
-                <strong>3 Production Code Targets</strong>
-                <small>Inline-CSS HTML (MSO/VML), MJML 4, and typed <code>@react-email/components</code> TSX.</small>
+                <strong>Outlook Table + VML + Dark-Mode HTML</strong>
+                <small>Emits <code>&lt;!--[if mso]&gt;</code> ghost wrappers, VML <code>&lt;v:roundrect&gt;</code> CTAs &amp; <code>prefers-color-scheme</code> CSS.</small>
               </div>
-              <span class="pill pill-teal">Multi-Target</span>
+              <span class="pill pill-teal">MSO / VML</span>
             </li>
             <li class="spec-item">
               <div>
                 <strong>Gmail 102 KB &amp; WCAG Dark Mode Linter</strong>
-                <small>Exact UTF-8 byte counter (102,400 B), Light/Dark WCAG 2.1 contrast &amp; dark PNG logo checks.</small>
+                <small>Exact UTF-8 byte counter (102,400 B), Light/Dark WCAG 2.1 contrast &amp; URL protocol guard.</small>
               </div>
               <span class="pill pill-amber">Pre-Flight</span>
             </li>
             <li class="spec-item">
               <div>
                 <strong>Zero-Network Figma Sandbox</strong>
-                <small><code>networkAccess.allowedDomains: ["none"]</code>, zero external CDN, sandboxed iframe preview.</small>
+                <small><code>networkAccess.allowedDomains: ["none"]</code>, zero external CDN, strict XSS escaping.</small>
               </div>
               <span class="pill pill-blue">Local-First</span>
             </li>
@@ -97,6 +102,170 @@
             Independent open-source Figma plugin — not affiliated with or endorsed by Figma, Inc.
           </p>
         </aside>
+      </div>
+    </section>
+
+    <section id="workbench" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">v1.1.0 Interactive Responsive Email Compiler &amp; Client Matrix Workbench · Zero CDN · Strict CSP</span>
+          <h2>Compile Outlook-Safe Table + VML + Dark-Mode HTML Live in Your Browser</h2>
+          <p>
+            Choose one of <strong>3 commercial email presets</strong> below or customize your brand name, accent theme,
+            headline, body copy, and CTA link to inspect the live safe DOM preview, 4-client compatibility matrix,
+            Gmail 102 KB budget, and downloadable <code>escapeHtml()</code>-hardened email HTML.
+          </p>
+        </div>
+
+        <div class="wb-shell">
+          <div class="wb-top">
+            <div>
+              <h3 class="wb-title">Zero-Install Outlook MSO/VML &amp; Dark-Mode Email Compiler</h3>
+              <p class="wb-sub">
+                Compiles 100% locally in browser memory — zero CDN, zero raw HTML DOM sinks, strict URL &amp; XSS sanitization.
+              </p>
+            </div>
+            <div class="wb-badges">
+              <span class="pill pill-teal tabular" id="lm-health-badge">Health Score: 100/100</span>
+              <span class="pill pill-blue tabular" id="lm-bytes-badge">0 B / 102,400 B</span>
+            </div>
+          </div>
+
+          <div class="wb-preset-grid" role="group" aria-label="Commercial Email Presets">
+            <button
+              type="button"
+              class="wb-preset-btn is-active"
+              id="preset-saas-welcome"
+              data-preset="saas-welcome"
+              aria-pressed="true"
+            >
+              <span class="wb-preset-kicker">Preset 1 · Lifecycle SaaS</span>
+              <strong>SaaS Onboarding Welcome</strong>
+              <small>Teal hero banner, 2-column quickstart checklist, bulletproof VML CTA &amp; dark-mode adaptive surface.</small>
+            </button>
+
+            <button
+              type="button"
+              class="wb-preset-btn"
+              id="preset-b2b-invoice"
+              data-preset="b2b-invoice"
+              aria-pressed="false"
+            >
+              <span class="wb-preset-kicker">Preset 2 · Transactional Finance</span>
+              <strong>B2B Invoice &amp; Payment Receipt</strong>
+              <small>Indigo header, structured VAT receipt ledger table, VML PDF download button &amp; EU billing footer.</small>
+            </button>
+
+            <button
+              type="button"
+              class="wb-preset-btn"
+              id="preset-release-changelog"
+              data-preset="release-changelog"
+              aria-pressed="false"
+            >
+              <span class="wb-preset-kicker">Preset 3 · Developer Marketing</span>
+              <strong>Product Release Changelog</strong>
+              <small>Amber release badge, 2-column feature highlights, VML release notes CTA &amp; unsubscribe compliance.</small>
+            </button>
+          </div>
+
+          <div class="wb-workspace">
+            <div class="wb-pane">
+              <div class="wb-form-row">
+                <div class="wb-field">
+                  <label class="wb-label" for="lm-brand-name">Brand Name</label>
+                  <input id="lm-brand-name" class="wb-input" type="text">
+                </div>
+                <div class="wb-field">
+                  <label class="wb-label" for="lm-brand-theme">Brand Accent Color</label>
+                  <select id="lm-brand-theme" class="wb-input">
+                    <option value="teal">VeriStack Teal (#0f766e)</option>
+                    <option value="indigo">Royal Indigo (#4f46e5)</option>
+                    <option value="amber">Warm Amber (#b45309)</option>
+                    <option value="emerald">Emerald Green (#047857)</option>
+                    <option value="slate">Midnight Slate (#1e293b)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="wb-field">
+                <label class="wb-label" for="lm-subject">Email Subject Line</label>
+                <input id="lm-subject" class="wb-input" type="text">
+              </div>
+
+              <div class="wb-field">
+                <label class="wb-label" for="lm-headline">Hero Headline</label>
+                <input id="lm-headline" class="wb-input" type="text">
+              </div>
+
+              <div class="wb-field">
+                <label class="wb-label" for="lm-body">Primary Body Copy</label>
+                <textarea id="lm-body" class="wb-textarea" rows="4"></textarea>
+              </div>
+
+              <div class="wb-form-row">
+                <div class="wb-field">
+                  <label class="wb-label" for="lm-cta-label">VML CTA Button Label</label>
+                  <input id="lm-cta-label" class="wb-input" type="text">
+                </div>
+                <div class="wb-field">
+                  <label class="wb-label" for="lm-cta-url">CTA Target URL (https://)</label>
+                  <input id="lm-cta-url" class="wb-input" type="url">
+                </div>
+              </div>
+
+              <div class="wb-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-compile-email">Compile Outlook HTML</button>
+                <button type="button" class="btn btn-sm" id="btn-copy-html">Copy Compiled HTML</button>
+                <button type="button" class="btn btn-sm" id="btn-download-html">Download Compiled Email (.html)</button>
+              </div>
+              <div class="wb-feedback" id="lm-feedback" role="status" aria-live="polite"></div>
+
+              <div class="wb-panel-block">
+                <div class="wb-pane-head">
+                  <span class="wb-label">Client Compatibility Matrix</span>
+                  <span class="wb-meta" id="lm-matrix-summary">4/4 Email Engines Verified</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="compare-table wb-matrix-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Email Client Engine</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Compiled Guarantee</th>
+                      </tr>
+                    </thead>
+                    <tbody id="lm-matrix-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="wb-pane">
+              <div class="wb-preview-bar">
+                <span class="wb-label">Live Safe DOM Preview (createElement + CSS classes)</span>
+                <div class="wb-toggle-group" role="group" aria-label="Preview viewport and color mode">
+                  <button type="button" class="wb-chip-btn is-active" id="btn-view-desktop" aria-pressed="true">Desktop 600px</button>
+                  <button type="button" class="wb-chip-btn" id="btn-view-mobile" aria-pressed="false">Mobile 375px</button>
+                  <button type="button" class="wb-chip-btn is-active" id="btn-mode-light" aria-pressed="true">Light</button>
+                  <button type="button" class="wb-chip-btn" id="btn-mode-dark" aria-pressed="false">Dark Mode</button>
+                </div>
+              </div>
+
+              <div class="lm-preview-stage" id="lm-preview-stage">
+                <div id="lm-visual-preview" class="lm-pv-canvas lm-pv-theme-teal"></div>
+              </div>
+
+              <div class="wb-panel-block">
+                <div class="wb-pane-head">
+                  <span class="wb-label">Compiled Outlook-Safe Table + VML + Dark-Mode HTML</span>
+                  <span class="wb-meta tabular" id="lm-code-meta">XSS-escaped · VML roundrect</span>
+                </div>
+                <pre class="wb-code-pre"><code id="lm-code-output"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -286,10 +455,10 @@ npm run preview</code></pre>
               <button class="copy-btn" type="button" data-copy-target="cmd-figma" data-label="Copy">Copy</button>
             </div>
             <pre><code id="cmd-figma">1. Open Figma Desktop App
-2. Plugins -> Development -> Import plugin from manifest...
+2. Plugins -&gt; Development -&gt; Import plugin from manifest...
 3. Select: dist/plugin/manifest.json
 4. Select any Auto-Layout FRAME on canvas
-5. Run LayoutMail -> Inspect Lint Score -> Copy HTML / MJML / TSX</code></pre>
+5. Run LayoutMail -&gt; Inspect Lint Score -&gt; Copy HTML / MJML / TSX</code></pre>
             <p class="panel-footnote">
               Manifest enforces <code>api: "1.0.0"</code>, <code>documentAccess: "dynamic-page"</code>, and <code>allowedDomains: ["none"]</code>.
             </p>
@@ -369,10 +538,11 @@ npm run preview</code></pre>
     <div class="container footer-row">
       <div>
         &copy; 2026 Nguyen Thanh Nhan / <a href="https://ngrey9.github.io/veristack-studio/" target="_blank" rel="noopener noreferrer">VeriStack Studio</a> (NGrey9).
-        Independent MIT open-source plugin — not affiliated with Figma, Inc.
+        LayoutMail v1.1.0 Compiler Workbench · Independent MIT open-source plugin — not affiliated with Figma, Inc.
       </div>
       <div class="footer-links">
         <a href="https://github.com/NGrey9/layoutmail-figma" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://ngrey9.github.io/veristack-studio/" target="_blank" rel="noopener noreferrer">VeriStack Studio</a>
         <a href="./privacy.html">Privacy Policy</a>
         <a href="./terms.html">Terms of Service</a>
         <a href="./refund.html">Refund Policy</a>

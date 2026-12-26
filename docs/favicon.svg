@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="LayoutMail VeriStack Studio">
+  <defs>
+    <linearGradient id="lmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0b0f17"/>
+  <rect x="8" y="13" width="48" height="38" rx="7" fill="url(#lmGrad)" fill-opacity="0.16" stroke="url(#lmGrad)" stroke-width="3"/>
+  <path d="M12 18L32 34L52 18" fill="none" stroke="url(#lmGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 42H42" stroke="#f3f6fb" stroke-width="3" stroke-linecap="round"/>
+</svg>

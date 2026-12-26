@@ -656,3 +656,475 @@ pre code {
     display: flex;
   }
 }
+
+/* ==========================================================================
+   v1.1.0 Interactive Responsive Email Compiler & Client Matrix Workbench
+   ========================================================================== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-rose {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+.wb-shell {
+  background: linear-gradient(180deg, rgba(19, 25, 38, 0.97), rgba(11, 15, 23, 0.99));
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.wb-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wb-title {
+  margin: 0;
+  font-size: 19px;
+}
+
+.wb-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.wb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wb-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.wb-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: rgba(7, 11, 18, 0.78);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.wb-preset-btn:hover {
+  border-color: var(--accent-hover);
+  background: var(--surface-alt);
+}
+
+.wb-preset-btn.is-active {
+  border-color: var(--accent);
+  background: rgba(20, 184, 166, 0.14);
+  box-shadow: 0 0 0 1px rgba(20, 184, 166, 0.42);
+}
+
+.wb-preset-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5eead4;
+}
+
+.wb-preset-btn strong {
+  font-size: 15px;
+  line-height: 1.28;
+}
+
+.wb-preset-btn small {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.42;
+}
+
+.wb-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.08fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.wb-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.wb-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wb-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.wb-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--body);
+}
+
+.wb-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.wb-input,
+.wb-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: #070b12;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
+.wb-textarea {
+  line-height: 1.5;
+  min-height: 92px;
+  resize: vertical;
+}
+
+.wb-input:focus,
+.wb-textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.wb-feedback {
+  min-height: 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #5eead4;
+}
+
+.wb-panel-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wb-matrix-table th,
+.wb-matrix-table td {
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.wb-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wb-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wb-chip-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wb-chip-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #041d1b;
+}
+
+/* Safe CSS-Class-Only Visual Email Preview (createElement + external CSS classes only) */
+.lm-preview-stage {
+  background: #070b12;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+.lm-pv-canvas {
+  width: 100%;
+  max-width: 600px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  --pv-accent: #0f766e;
+  --pv-accent-soft: #f0fdfa;
+  --pv-accent-text: #ffffff;
+  transition: max-width 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.lm-pv-canvas.lm-pv-mobile {
+  max-width: 375px;
+}
+
+.lm-pv-canvas.lm-pv-theme-teal {
+  --pv-accent: #0f766e;
+  --pv-accent-soft: #f0fdfa;
+}
+
+.lm-pv-canvas.lm-pv-theme-indigo {
+  --pv-accent: #4f46e5;
+  --pv-accent-soft: #eef2ff;
+}
+
+.lm-pv-canvas.lm-pv-theme-amber {
+  --pv-accent: #b45309;
+  --pv-accent-soft: #fffbeb;
+}
+
+.lm-pv-canvas.lm-pv-theme-emerald {
+  --pv-accent: #047857;
+  --pv-accent-soft: #ecfdf5;
+}
+
+.lm-pv-canvas.lm-pv-theme-slate {
+  --pv-accent: #1e293b;
+  --pv-accent-soft: #f1f5f9;
+}
+
+.lm-pv-canvas.lm-pv-dark {
+  background: #111827;
+  color: #f8fafc;
+  border-color: #334155;
+}
+
+.lm-pv-subject-bar {
+  padding: 9px 16px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: #f1f5f9;
+  color: #334155;
+  border-bottom: 1px solid #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+.lm-pv-dark .lm-pv-subject-bar {
+  background: #0b1120;
+  color: #cbd5e1;
+  border-bottom-color: #1f2937;
+}
+
+.lm-pv-header {
+  padding: 16px 20px;
+  background: var(--pv-accent);
+  color: var(--pv-accent-text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.lm-pv-brand {
+  font-weight: 800;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.lm-pv-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.lm-pv-body {
+  padding: 20px;
+}
+
+.lm-pv-headline {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.26;
+  overflow-wrap: anywhere;
+}
+
+.lm-pv-copy {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.lm-pv-dark .lm-pv-copy {
+  color: #cbd5e1;
+}
+
+.lm-pv-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.lm-pv-mobile .lm-pv-columns {
+  grid-template-columns: 1fr;
+}
+
+.lm-pv-card {
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: var(--pv-accent-soft);
+  border: 1px solid #cbd5e1;
+}
+
+.lm-pv-dark .lm-pv-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.lm-pv-card-title {
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.lm-pv-card-desc {
+  font-size: 12px;
+  color: #475569;
+}
+
+.lm-pv-dark .lm-pv-card-desc {
+  color: #cbd5e1;
+}
+
+.lm-pv-cta-wrap {
+  margin: 4px 0 6px;
+}
+
+.lm-pv-cta-btn {
+  display: inline-block;
+  padding: 11px 22px;
+  border-radius: 7px;
+  background: var(--pv-accent);
+  color: var(--pv-accent-text);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.lm-pv-cta-btn:hover {
+  text-decoration: none;
+  opacity: 0.92;
+}
+
+.lm-pv-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 11.5px;
+  color: #64748b;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lm-pv-dark .lm-pv-footer {
+  background: #0b1120;
+  border-top-color: #1f2937;
+  color: #94a3b8;
+}
+
+.wb-code-pre {
+  max-height: 260px;
+  overflow: auto;
+  font-size: 12px;
+}
+
+@media (max-width: 920px) {
+  .wb-preset-grid,
+  .wb-workspace,
+  .wb-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .wb-shell {
+    padding: 16px;
+  }
+
+  .lm-preview-stage {
+    padding: 10px;
+  }
+
+  .lm-pv-columns {
+    grid-template-columns: 1fr;
+  }
+}
